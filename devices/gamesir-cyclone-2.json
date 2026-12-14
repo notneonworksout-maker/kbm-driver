@@ -1,0 +1,22 @@
+{
+  "id": "gamesir-cyclone-2",
+  "type": "controller",
+  "name": "GameSir Cyclone 2",
+  "vendor": "GameSir",
+  "driver": "gamesir-cyclone2-hidraw",
+  "usb": {
+    "vendorId": "0x3537",
+    "productIds": ["0x100B", "0x0575"]
+  },
+  "capabilities": {
+    "liveInputs": true,
+    "extraPaddles": ["L4", "R4", "M"],
+    "profiles": 4,
+    "rumbleTest": true,
+    "perLightRgb": ["Left Grip", "Right Grip", "Profile", "Home"],
+    "batteryTelemetry": true,
+    "pickupWake": true,
+    "sleepTimeout": true
+  },
+  "udevRule": "KERNEL==\"hidraw*\", ATTRS{idVendor}==\"3537\", TAG+=\"uaccess\""
+}

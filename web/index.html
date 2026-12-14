@@ -105,6 +105,11 @@
           <span class="nav-icon"><i data-icon="chip"></i></span>
           <span class="nav-label">Kreo Griffin Mouse</span>
         </button>
+        <span class="nav-section">GameSir (Controller)</span>
+        <button class="nav-item" data-tab="tab-controller">
+          <span class="nav-icon"><i data-icon="gamepad"></i></span>
+          <span class="nav-label">GameSir Cyclone 2</span>
+        </button>
         <span class="nav-section">Manage &amp; Help</span>
         <button class="nav-item" data-tab="tab-smart">
           <span class="nav-icon"><i data-icon="bolt"></i></span>
@@ -1182,6 +1187,100 @@
           </div>
         </div>
 
+        <!-- GAMESIR CYCLONE 2 CONTROLLER -->
+        <div class="tab-pane" id="tab-controller">
+          <div class="panel-grid-2col" style="margin-bottom: 20px;">
+            <div class="surface-card">
+              <div class="card-header-row">
+                <h3>GameSir Cyclone 2</h3>
+                <span class="card-subtitle text-mono" id="ctrlStatusBadge">Checking…</span>
+              </div>
+              <p class="modal-body-text" id="ctrlStatusText">Looking for GameSir Cyclone 2 on /dev/hidraw…</p>
+              <div class="zone-chips" id="ctrlProfileButtons" style="margin-bottom: 14px;">
+                <button type="button" class="btn-action-secondary zone-chip" data-cprof="1">Profile 1</button>
+                <button type="button" class="btn-action-secondary zone-chip" data-cprof="2">Profile 2</button>
+                <button type="button" class="btn-action-secondary zone-chip" data-cprof="3">Profile 3</button>
+                <button type="button" class="btn-action-secondary zone-chip" data-cprof="4">Profile 4</button>
+              </div>
+              <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+                <button type="button" class="btn-action-primary" id="btnCtrlRumble" style="height: 36px; padding: 0 16px; width: auto;">Test Rumble</button>
+                <span class="text-mono" id="ctrlActionFeedback" style="font-size: 12px; color: var(--muted);"></span>
+              </div>
+            </div>
+
+            <div class="surface-card">
+              <div class="card-header-row">
+                <h3>Live Input Visualizer</h3>
+                <span class="card-subtitle text-mono" id="ctrlDpadBadge">D-Pad: neutral</span>
+              </div>
+              <div style="display: flex; gap: 20px; align-items: center; justify-content: space-around; flex-wrap: wrap; margin-bottom: 12px;">
+                <div style="text-align: center;">
+                  <canvas id="ctrlStickL" width="110" height="110" style="border-radius: 50%; background: var(--well-dark); border: 1px solid var(--line-strong);"></canvas>
+                  <div class="text-mono" id="ctrlStickLVal" style="font-size: 11px; color: var(--muted); margin-top: 4px;">L: 128, 128</div>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 10px; min-width: 110px;">
+                  <div>
+                    <div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--muted);"><span>LT</span><span id="ctrlLtVal" class="text-mono">0</span></div>
+                    <div style="height: 8px; border-radius: 999px; background: var(--well-dark); overflow: hidden;"><div id="ctrlLtBar" style="height: 100%; width: 0%; background: var(--accent);"></div></div>
+                  </div>
+                  <div>
+                    <div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--muted);"><span>RT</span><span id="ctrlRtVal" class="text-mono">0</span></div>
+                    <div style="height: 8px; border-radius: 999px; background: var(--well-dark); overflow: hidden;"><div id="ctrlRtBar" style="height: 100%; width: 0%; background: var(--accent);"></div></div>
+                  </div>
+                </div>
+                <div style="text-align: center;">
+                  <canvas id="ctrlStickR" width="110" height="110" style="border-radius: 50%; background: var(--well-dark); border: 1px solid var(--line-strong);"></canvas>
+                  <div class="text-mono" id="ctrlStickRVal" style="font-size: 11px; color: var(--muted); margin-top: 4px;">R: 128, 128</div>
+                </div>
+              </div>
+              <div class="extra-empty text-mono" id="ctrlPressedBtns">Pressed: —</div>
+            </div>
+          </div>
+
+          <div class="panel-grid-2col">
+            <div class="surface-card">
+              <div class="card-header-row">
+                <h3>Controller RGB (4 Zones)</h3>
+                <span class="card-subtitle">Bank 0x20</span>
+              </div>
+              <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px;">
+                <label class="smart-toggle-row"><span><strong>Left Grip</strong></span><input type="color" id="ctrlRgbLeft" value="#00e5ff"></label>
+                <label class="smart-toggle-row"><span><strong>Right Grip</strong></span><input type="color" id="ctrlRgbRight" value="#00e5ff"></label>
+                <label class="smart-toggle-row"><span><strong>Profile LED</strong></span><input type="color" id="ctrlRgbProfile" value="#d6ff36"></label>
+                <label class="smart-toggle-row"><span><strong>Home LED</strong></span><input type="color" id="ctrlRgbHome" value="#ff1e8e"></label>
+              </div>
+              <div class="smart-toggle-row" style="margin-bottom: 12px;">
+                <span><strong>Brightness</strong><small id="ctrlRgbBriVal">100%</small></span>
+                <input type="range" id="ctrlRgbBri" min="0" max="100" value="100" style="width: 130px; accent-color: var(--accent);">
+              </div>
+              <button type="button" class="btn-action-primary" id="btnCtrlApplyRgb" style="height: 38px; padding: 0 18px; width: auto;">Apply Controller RGB</button>
+            </div>
+
+            <div class="surface-card">
+              <div class="card-header-row">
+                <h3>Controller Power</h3>
+                <span class="card-subtitle">Saved on controller</span>
+              </div>
+              <div class="smart-toggle-list">
+                <label class="smart-toggle-row">
+                  <span><strong>Pick-Up-To-Wake</strong><small>Wake controller automatically when lifted</small></span>
+                  <input type="checkbox" id="ctrlPickupWake" checked>
+                </label>
+                <div class="smart-toggle-row">
+                  <span><strong>Sleep Timeout</strong><small>Turn off after inactivity</small></span>
+                  <select id="ctrlSleepTimeout" style="height: 32px; min-width: 110px;">
+                    <option value="0">Never</option>
+                    <option value="1">1 min</option>
+                    <option value="5">5 min</option>
+                    <option value="10" selected>10 min</option>
+                    <option value="20">20 min</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <!-- Dedicated Full-Width Tab: Keyboard Quick Guide & Hardware Manual -->
         <div class="tab-pane" id="tab-guide">
           <div class="guide-page-container">
@@ -1561,5 +1660,6 @@
   <script type="module" src="./src/app.js"></script>
   <script src="./src/extras.js"></script>
   <script src="./src/mouse_ui.js"></script>
+  <script src="./src/controller_ui.js"></script>
 </body>
 </html>

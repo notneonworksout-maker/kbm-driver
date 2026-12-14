@@ -586,8 +586,9 @@ const VIEW_METADATA = {
   'tab-keymap':    { section: 'Customise', title: 'Key Remapping',      sub: 'Change what any key does, on both layers' },
   'tab-profiles':  { section: 'Manage',    title: 'Profiles & Backup',  sub: 'Save, switch and share your setups' },
   'tab-settings':  { section: 'EvoFox Ronin', title: 'Keyboard Settings',  sub: 'Sleep timer, key response, Fn layer and reset' },
-  'tab-mouse':     { section: 'Kreo Griffin', title: 'Kreo Griffin Mouse', sub: 'DPI presets, Raw FPS mode & 6-button remapping' },
-  'tab-smart':     { section: 'Pro Suite',    title: 'Smart Features',     sub: 'Battery saver, lock sync, audio visualizer & screen sync' },
+  'tab-mouse':      { section: 'Kreo Griffin',     title: 'Kreo Griffin Mouse', sub: 'DPI presets, Raw FPS mode & 6-button remapping' },
+  'tab-controller': { section: 'GameSir Cyclone 2', title: 'GameSir Cyclone 2',  sub: 'Live sticks & triggers, profiles 1–4, rumble & 4-zone RGB' },
+  'tab-smart':      { section: 'Pro Suite',        title: 'Smart Features',     sub: 'Battery saver, lock sync, audio visualizer & screen sync' },
   'tab-guide':     { section: 'Manage & Help', title: 'Shortcuts & Guide', sub: 'Every Fn shortcut and how to connect' }
 };
 

@@ -1,3 +1,4 @@
+mod controller;
 mod devices;
 mod effects;
 mod hid;
@@ -21,6 +22,7 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use controller::ControllerManager;
 use devices::DeviceRegistry;
 use effects::EffectsEngine;
 use hid::{json_escape, scan_devices, HidManager};
@@ -113,6 +115,7 @@ struct AppState {
     smart: Arc<SmartManager>,
     effects: Arc<EffectsEngine>,
     mouse: Arc<MouseManager>,
+    controller: Arc<ControllerManager>,
     registry: DeviceRegistry,
     hub: ClientHub,
     watcher_state: Mutex<WatcherState>,
@@ -310,6 +313,7 @@ fn main() {
     let smart = Arc::new(SmartManager::new(&cfg.app_root, &cfg.web_dir, logger.clone()));
     let effects = Arc::new(EffectsEngine::new(logger.clone()));
     let mouse = Arc::new(MouseManager::new(&cfg.app_root, logger.clone()));
+    let controller = Arc::new(ControllerManager::new(logger.clone()));
     let registry = DeviceRegistry::new(&cfg.app_root, logger.clone());
     let shutdown = Arc::new(AtomicBool::new(false));
     let state = Arc::new(AppState {
@@ -320,6 +324,7 @@ fn main() {
         smart: smart.clone(),
         effects: effects.clone(),
         mouse,
+        controller: controller.clone(),
         registry,
         hub: ClientHub::new(),
         watcher_state: Mutex::new(WatcherState {
@@ -330,9 +335,10 @@ fn main() {
         shutdown: shutdown.clone(),
     });
 
-    // Spawn Smart Automation & Chroma Studio RGB Effect workers
+    // Spawn Smart Automation, Chroma FX Studio, & GameSir Cyclone 2 workers
     smart::spawn_smart_workers(smart, hid.clone(), storage.clone(), logger.clone(), shutdown.clone());
-    effects::spawn_effects_worker(effects, hid, storage, logger.clone(), shutdown);
+    effects::spawn_effects_worker(effects, hid, storage, logger.clone(), shutdown.clone());
+    controller.spawn_worker(shutdown);
 
     // Initial HID scan on startup
     let _ = state.hid.list_devices();
@@ -792,6 +798,69 @@ fn handle_api(
                 send_http_response(stream, "400 Bad Request", "application/json; charset=utf-8", resp.as_bytes());
             }
         },
+        ("GET", "/api/controller/status") => {
+            let resp = state.controller.status_json();
+            send_http_response(stream, "200 OK", "application/json; charset=utf-8", resp.as_bytes());
+        }
+        ("POST", "/api/controller/profile") => {
+            let prof = json::get_u64(body, "profile").unwrap_or(1) as u8;
+            match state.controller.set_profile(prof) {
+                Ok(()) => send_http_response(stream, "200 OK", "application/json; charset=utf-8", b"{\"ok\":true}"),
+                Err(e) => {
+                    let resp = format!("{{\"ok\":false,\"error\":\"{}\"}}", json_escape(&e));
+                    send_http_response(stream, "400 Bad Request", "application/json; charset=utf-8", resp.as_bytes());
+                }
+            }
+        }
+        ("POST", "/api/controller/rumble") => {
+            let left = json::get_u64(body, "left").unwrap_or(192) as u8;
+            let right = json::get_u64(body, "right").unwrap_or(192) as u8;
+            match state.controller.rumble_test(left, right) {
+                Ok(()) => send_http_response(stream, "200 OK", "application/json; charset=utf-8", b"{\"ok\":true}"),
+                Err(e) => {
+                    let resp = format!("{{\"ok\":false,\"error\":\"{}\"}}", json_escape(&e));
+                    send_http_response(stream, "400 Bad Request", "application/json; charset=utf-8", resp.as_bytes());
+                }
+            }
+        }
+        ("POST", "/api/controller/rgb") => {
+            let bri = json::get_u64(body, "brightness").unwrap_or(100) as u8;
+            let arr = json::get_u8_array(body, "colors").unwrap_or_default();
+            if arr.len() < 12 {
+                send_http_response(stream, "400 Bad Request", "application/json; charset=utf-8", b"{\"ok\":false,\"error\":\"Expected 12 RGB bytes (4 lights x 3)\"}");
+                return;
+            }
+            let colors = [
+                (arr[0], arr[1], arr[2]),
+                (arr[3], arr[4], arr[5]),
+                (arr[6], arr[7], arr[8]),
+                (arr[9], arr[10], arr[11]),
+            ];
+            match state.controller.set_rgb(colors, bri) {
+                Ok(()) => send_http_response(stream, "200 OK", "application/json; charset=utf-8", b"{\"ok\":true}"),
+                Err(e) => {
+                    let resp = format!("{{\"ok\":false,\"error\":\"{}\"}}", json_escape(&e));
+                    send_http_response(stream, "400 Bad Request", "application/json; charset=utf-8", resp.as_bytes());
+                }
+            }
+        }
+        ("POST", "/api/controller/power") => {
+            let pw = if body.contains("\"pickupWake\":true") || body.contains("\"pickupWake\": true") {
+                Some(true)
+            } else if body.contains("\"pickupWake\":false") || body.contains("\"pickupWake\": false") {
+                Some(false)
+            } else {
+                None
+            };
+            let sleep = json::get_u64(body, "sleepMinutes").map(|v| v as u8);
+            match state.controller.set_power(pw, sleep) {
+                Ok(()) => send_http_response(stream, "200 OK", "application/json; charset=utf-8", b"{\"ok\":true}"),
+                Err(e) => {
+                    let resp = format!("{{\"ok\":false,\"error\":\"{}\"}}", json_escape(&e));
+                    send_http_response(stream, "400 Bad Request", "application/json; charset=utf-8", resp.as_bytes());
+                }
+            }
+        }
         ("GET", "/api/effects") => {
             let resp = state.effects.status_json();
             send_http_response(stream, "200 OK", "application/json; charset=utf-8", resp.as_bytes());

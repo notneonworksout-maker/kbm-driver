@@ -40,6 +40,7 @@ class KbmTray:
 
         self._rebuild_menu(
             status_text="Checking KBM Driver…",
+            ctrl_text=None,
             watcher_text="Auto-Switch: Off",
             profiles=[],
             active_profile=None,
@@ -49,8 +50,8 @@ class KbmTray:
         GLib.idle_add(lambda: self.poll_async(force=False) or False)
         GLib.timeout_add_seconds(30, lambda: self.poll_async(force=False) or True)
 
-    def _rebuild_menu(self, status_text, watcher_text, profiles, active_profile, current_dpi):
-        sig = (status_text, watcher_text, tuple(profiles), active_profile, current_dpi)
+    def _rebuild_menu(self, status_text, ctrl_text, watcher_text, profiles, active_profile, current_dpi):
+        sig = (status_text, ctrl_text, watcher_text, tuple(profiles), active_profile, current_dpi)
         if sig == self._menu_sig:
             return
         self._menu_sig = sig
@@ -60,6 +61,11 @@ class KbmTray:
         item_status = Gtk.MenuItem(label=status_text)
         item_status.set_sensitive(False)
         menu.append(item_status)
+
+        if ctrl_text:
+            item_ctrl = Gtk.MenuItem(label=ctrl_text)
+            item_ctrl.set_sensitive(False)
+            menu.append(item_ctrl)
 
         item_watcher = Gtk.MenuItem(label=watcher_text)
         item_watcher.set_sensitive(False)
@@ -143,6 +149,11 @@ class KbmTray:
                 current_dpi = int(dpi_res.get("dpi", 1200))
             except Exception:
                 pass
+            ctrl = None
+            try:
+                ctrl = self.api_get("/api/controller/status")
+            except Exception:
+                ctrl = None
             try:
                 latest = self.api_get("/api/backups/latest.json")
                 raw_profs = latest.get("profiles", {})
@@ -153,13 +164,13 @@ class KbmTray:
                     profiles.append((key, name))
             except Exception:
                 pass
-            GLib.idle_add(self._apply_status, st, profiles, active_profile, current_dpi)
+            GLib.idle_add(self._apply_status, st, ctrl, profiles, active_profile, current_dpi)
         except Exception:
             GLib.idle_add(Gtk.main_quit)
         finally:
             self._polling = False
 
-    def _apply_status(self, st: dict, profiles, active_profile, current_dpi):
+    def _apply_status(self, st: dict, ctrl, profiles, active_profile, current_dpi):
         dev = st.get("device", {})
         watcher = st.get("watcher", {})
 
@@ -181,6 +192,13 @@ class KbmTray:
             self.indicator.set_label("Offline", "⚡ 100%")
             status_text = "Keyboard Disconnected"
 
+        ctrl_text = None
+        if isinstance(ctrl, dict) and ctrl.get("connected"):
+            cbatt = ctrl.get("battery", 0)
+            cbolt = "⚡ " if ctrl.get("charging") else ""
+            cprof = ctrl.get("profile", 1)
+            ctrl_text = f"Cyclone 2 • {cbolt}{cbatt}% • Profile {cprof}"
+
         if watcher.get("enabled"):
             mp = watcher.get("matchedProcess")
             ap = watcher.get("activeProfile")
@@ -188,7 +206,7 @@ class KbmTray:
         else:
             watcher_text = "Auto-Switch: Off"
 
-        self._rebuild_menu(status_text, watcher_text, profiles, active_profile, current_dpi)
+        self._rebuild_menu(status_text, ctrl_text, watcher_text, profiles, active_profile, current_dpi)
         return False
 
     def on_set_dpi(self, _widget, dpi: int):
