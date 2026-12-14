@@ -294,7 +294,7 @@ export class EvoFoxRoninHID {
     this.log("Polling device status, battery & firmware...");
     const reply = await this.sendRawPacket(pkt, true, 2000);
     if (reply) {
-      this._parseStatusPacket(reply);
+      // _handleInputReport already parsed opcode 0x0E; no duplicate parse needed
       this.log(`Status synced: Battery ${this.battery}%, Charging: ${this.isCharging}, Mode: ${this.deviceMode}, Online: ${this.isOnline}, FW: ${this.firmwareVersion}`, 'info');
     }
     return {

@@ -514,6 +514,16 @@ impl HidManager {
     }
 
     pub fn send_report(&self, device_id: &str, report_id: u8, payload: &[u8]) -> Result<(), String> {
+        self.send_report_inner(device_id, report_id, payload, true)
+    }
+
+    pub fn send_report_inner(
+        &self,
+        device_id: &str,
+        report_id: u8,
+        payload: &[u8],
+        log_tx: bool,
+    ) -> Result<(), String> {
         let mut guard = self.open_dev.lock().unwrap();
         let Some(open) = guard.as_mut() else {
             return Err("No HID device is currently open".to_string());
@@ -531,24 +541,28 @@ impl HidManager {
         let copy_len = payload.len().min(report_len);
         packet[1..1 + copy_len].copy_from_slice(&payload[..copy_len]);
 
-        self.logger.log(
-            "HID_TX",
-            &format!(
-                "{} reportId={} len={} data=[{}]",
-                device_id,
-                report_id,
-                report_len,
-                format_hex(&packet[1..])
-            ),
-        );
+        // Skip noisy per-frame RGB streaming logs (0x0B / 0xF6..0xFB) when quiet
+        let is_stream_frame = payload.len() >= 5
+            && payload[0] == 0xAA
+            && (payload[4] == 0x0B || (0xF6..=0xFB).contains(&payload[4]));
+        if log_tx && !is_stream_frame {
+            self.logger.log(
+                "HID_TX",
+                &format!(
+                    "{} reportId={} len={} data=[{}]",
+                    device_id,
+                    report_id,
+                    report_len,
+                    format_hex(&packet[1..])
+                ),
+            );
+        }
 
-        open.write_file
-            .write_all(&packet)
-            .map_err(|e| {
-                let msg = format!("HID write failed on {}: {}", open.info.path, e);
-                self.logger.error(&msg);
-                msg
-            })?;
+        open.write_file.write_all(&packet).map_err(|e| {
+            let msg = format!("HID write failed on {}: {}", open.info.path, e);
+            self.logger.error(&msg);
+            msg
+        })?;
 
         Ok(())
     }
@@ -577,8 +591,16 @@ impl HidManager {
     }
 
     pub fn send_oneshot_report(&self, payload: &[u8]) -> Result<(), String> {
+        self.send_oneshot_inner(payload, true)
+    }
+
+    pub fn send_oneshot_report_quiet(&self, payload: &[u8]) -> Result<(), String> {
+        self.send_oneshot_inner(payload, false)
+    }
+
+    fn send_oneshot_inner(&self, payload: &[u8], log_tx: bool) -> Result<(), String> {
         if let Some(cur_id) = self.current_device_id() {
-            return self.send_report(&cur_id, 0, payload);
+            return self.send_report_inner(&cur_id, 0, payload, log_tx);
         }
         let devs = scan_devices(&self.logger);
         let info = devs
@@ -597,16 +619,18 @@ impl HidManager {
         let copy_len = payload.len().min(report_len);
         packet[1..1 + copy_len].copy_from_slice(&payload[..copy_len]);
 
-        self.logger.log(
-            "HID_TX",
-            &format!(
-                "{} (oneshot) reportId={} len={} data=[{}]",
-                info.id,
-                info.report_id,
-                report_len,
-                format_hex(&packet[1..])
-            ),
-        );
+        if log_tx {
+            self.logger.log(
+                "HID_TX",
+                &format!(
+                    "{} (oneshot) reportId={} len={} data=[{}]",
+                    info.id,
+                    info.report_id,
+                    report_len,
+                    format_hex(&packet[1..])
+                ),
+            );
+        }
         file.write_all(&packet)
             .map_err(|e| format!("HID oneshot write failed: {}", e))?;
         Ok(())

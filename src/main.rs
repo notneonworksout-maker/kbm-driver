@@ -982,14 +982,15 @@ fn handle_websocket(stream: TcpStream, state: Arc<AppState>) {
     }
 
     state.hub.remove(client_id);
+    let remaining = state.hub.active_count.load(Ordering::SeqCst);
     state.logger.log(
         "WS",
-        &format!(
-            "Client #{} disconnected (active={})",
-            client_id,
-            state.hub.active_count.load(Ordering::SeqCst)
-        ),
+        &format!("Client #{} disconnected (active={})", client_id, remaining),
     );
+    // Close HID handle when the last browser tab disconnects so hidraw0 doesn't stay open idle
+    if remaining == 0 {
+        state.hid.close();
+    }
 }
 
 fn handle_ws_command(text: &str, writer: &Arc<Mutex<TcpStream>>, state: &Arc<AppState>) {
@@ -1059,6 +1060,10 @@ fn handle_ws_command(text: &str, writer: &Arc<Mutex<TcpStream>>, state: &Arc<App
             let dev_id = json::get_string(text, "deviceId").unwrap_or_default();
             let report_id = json::get_u64(text, "reportId").unwrap_or(0) as u8;
             let data = json::get_u8_array(text, "data").unwrap_or_default();
+            // Auto-stop Chroma Studio loop if user applies a hardware lighting effect (0x07 or 0x05)
+            if data.len() >= 5 && data[0] == 0xAA && (data[4] == 0x07 || data[4] == 0x05) {
+                state.effects.stop();
+            }
             match state.hid.send_report(&dev_id, report_id, &data) {
                 Ok(()) => Some(format!("{{\"reqId\":{},\"ok\":true}}", req_id.unwrap_or(0))),
                 Err(err) => Some(format!(

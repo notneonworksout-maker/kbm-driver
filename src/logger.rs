@@ -46,10 +46,20 @@ impl Logger {
         let ts = format_timestamp();
         let line = format!("[{}] [{}] {}\n", ts, category, message);
         if let Ok(mut f) = self.file.lock() {
+            // Runtime log rotation: keep log file capped at MAX_LOG_BYTES even in long-running tray mode
+            if let Ok(meta) = f.metadata() {
+                if meta.len() >= MAX_LOG_BYTES {
+                    let mut rotated = self.path.as_os_str().to_os_string();
+                    rotated.push(".1");
+                    let _ = std::fs::rename(&self.path, &rotated);
+                    if let Ok(new_file) = OpenOptions::new().create(true).append(true).open(&self.path) {
+                        *f = new_file;
+                    }
+                }
+            }
             let _ = f.write_all(line.as_bytes());
             let _ = f.flush();
         }
-        // Mirror high-level events to stdout (skip noisy static HTTP 200s)
         if category != "HTTP" {
             print!("{}", line);
         }

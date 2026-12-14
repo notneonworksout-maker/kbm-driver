@@ -512,10 +512,10 @@ fn run_audio_visualizer_loop(
             }
         }
 
-        // Stream single-pass custom RGB frame (0x0B init + 6 blocks 0xF6..0xFB)
+        // Stream single-pass custom RGB frame quietly (no per-frame log spam)
         let mut init_pkt = [0u8; 64];
         init_pkt[0..5].copy_from_slice(&[0xAA, 0x55, 0xCC, 0x33, 0x0B]);
-        if hid.send_oneshot_report(&init_pkt).is_err() {
+        if hid.send_oneshot_report_quiet(&init_pkt).is_err() {
             thread::sleep(Duration::from_millis(250));
             continue;
         }
@@ -524,7 +524,7 @@ fn run_audio_visualizer_loop(
             pkt[0..5].copy_from_slice(&[0xAA, 0x55, 0xCC, 0x33, 0xF6 + chunk as u8]);
             let off = chunk * 54;
             pkt[5..5 + 54].copy_from_slice(&color_buf[off..off + 54]);
-            let _ = hid.send_oneshot_report(&pkt);
+            let _ = hid.send_oneshot_report_quiet(&pkt);
         }
     }
 
