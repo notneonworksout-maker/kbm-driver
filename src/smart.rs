@@ -170,7 +170,7 @@ fn autostart_path() -> Option<PathBuf> {
         PathBuf::from(home)
             .join(".config")
             .join("autostart")
-            .join("evofox-ronin-tray.desktop"),
+            .join("kbm-driver.desktop"),
     )
 }
 

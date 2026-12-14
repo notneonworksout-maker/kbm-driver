@@ -412,6 +412,27 @@ impl ControllerManager {
                 ];
                 fill_keyframe_record(&mut rec, frames, raw_spd, bri);
             }
+            "arctic" => {
+                let frames: &[[(u8, u8, u8); 4]] = &[
+                    [(200, 245, 255), (0, 190, 255), (255, 255, 255), (0, 220, 255)],
+                    [(0, 190, 255), (200, 245, 255), (0, 220, 255), (255, 255, 255)],
+                ];
+                fill_keyframe_record(&mut rec, frames, raw_spd, bri);
+            }
+            "solar" => {
+                let frames: &[[(u8, u8, u8); 4]] = &[
+                    [(255, 90, 0), (255, 190, 20), (255, 140, 0), (255, 60, 0)],
+                    [(255, 190, 20), (255, 60, 0), (255, 220, 40), (255, 130, 0)],
+                ];
+                fill_keyframe_record(&mut rec, frames, raw_spd, bri);
+            }
+            "lime" => {
+                let frames: &[[(u8, u8, u8); 4]] = &[
+                    [(214, 255, 54), (40, 220, 90), (214, 255, 54), (160, 255, 40)],
+                    [(40, 220, 90), (214, 255, 54), (160, 255, 40), (214, 255, 54)],
+                ];
+                fill_keyframe_record(&mut rec, frames, raw_spd, bri);
+            }
             _ => {
                 // off
                 rec[0] = 1;
@@ -431,6 +452,27 @@ impl ControllerManager {
                 pattern, bri, ui_spd
             ),
         );
+        Ok(())
+    }
+
+    /// Live single-byte updates for brightness, speed, and play/pause without rewriting the whole slot.
+    pub fn set_rgb_live(
+        &self,
+        brightness: Option<u8>,
+        speed: Option<u8>,
+        playing: Option<bool>,
+    ) -> Result<(), String> {
+        let base = 0x0001 + LED_SLOT * (LED_REC_LEN as u16);
+        if let Some(bri) = brightness {
+            self.write_reg(LED_BANK, base + 3, &[bri.min(100)])?;
+        }
+        if let Some(spd) = speed {
+            let raw = 21 - spd.clamp(1, 20);
+            self.write_reg(LED_BANK, base + 2, &[raw])?;
+        }
+        if let Some(play) = playing {
+            self.send_cmd(&[0x0F, 0x0D, if play { 1 } else { 0 }, 1])?;
+        }
         Ok(())
     }
 

@@ -172,8 +172,8 @@ fn parse_args() -> Config {
         web_dir: default_web,
         log_path: default_log,
         open_browser: true,
-        auto_shutdown: true,
-        tray_mode: false,
+        auto_shutdown: false, // Unified app: stays alive in GNOME tray when tab closes
+        tray_mode: true,      // Always launch GNOME tray alongside the UI
         browser_cmd: None,
     };
 
@@ -206,9 +206,14 @@ fn parse_args() -> Config {
                 }
             }
             "--tray" => {
+                // Silent tray-only startup (used for login autostart)
                 cfg.tray_mode = true;
                 cfg.open_browser = false;
                 cfg.auto_shutdown = false;
+            }
+            "--no-tray" => {
+                cfg.tray_mode = false;
+                cfg.auto_shutdown = true;
             }
             "--no-open" => cfg.open_browser = false,
             "--no-autoshutdown" => cfg.auto_shutdown = false,
@@ -278,19 +283,10 @@ fn main() {
         Err(e) if e.kind() == std::io::ErrorKind::AddrInUse => {
             let url = format!("http://127.0.0.1:{}", cfg.port);
             logger.info(&format!(
-                "Another instance is already running on {}.",
+                "KBM Driver is already running on {}.",
                 bind_addr
             ));
-            if cfg.tray_mode {
-                let tray_script = cfg.app_root.join("tray.py");
-                if tray_script.is_file() {
-                    let _ = Command::new("python3")
-                        .arg(&tray_script)
-                        .arg("--port")
-                        .arg(cfg.port.to_string())
-                        .spawn();
-                }
-            } else if cfg.open_browser {
+            if cfg.open_browser {
                 open_in_browser(&url, cfg.browser_cmd.as_deref(), &logger);
             }
             return;
@@ -506,7 +502,7 @@ fn main() {
         });
     }
 
-    // Launch GNOME AppIndicator tray helper when --tray is requested
+    // Launch GNOME AppIndicator tray helper AND optionally open UI
     if cfg.tray_mode {
         let tray_script = cfg.app_root.join("tray.py");
         if tray_script.is_file() {
@@ -523,10 +519,9 @@ fn main() {
             {
                 logger.warn(&format!("Failed to launch tray.py: {}", e));
             }
-        } else {
-            logger.warn(&format!("tray.py not found at {}", tray_script.display()));
         }
-    } else if cfg.open_browser {
+    }
+    if cfg.open_browser {
         open_in_browser(&url, cfg.browser_cmd.as_deref(), &logger);
     }
 
@@ -837,6 +832,24 @@ fn handle_api(
                 (arr[9], arr[10], arr[11]),
             ];
             match state.controller.set_rgb(colors, bri) {
+                Ok(()) => send_http_response(stream, "200 OK", "application/json; charset=utf-8", b"{\"ok\":true}"),
+                Err(e) => {
+                    let resp = format!("{{\"ok\":false,\"error\":\"{}\"}}", json_escape(&e));
+                    send_http_response(stream, "400 Bad Request", "application/json; charset=utf-8", resp.as_bytes());
+                }
+            }
+        }
+        ("POST", "/api/controller/rgb-live") => {
+            let bri = json::get_u64(body, "brightness").map(|v| v as u8);
+            let spd = json::get_u64(body, "speed").map(|v| v as u8);
+            let play = if body.contains("\"playing\":true") || body.contains("\"playing\": true") {
+                Some(true)
+            } else if body.contains("\"playing\":false") || body.contains("\"playing\": false") {
+                Some(false)
+            } else {
+                None
+            };
+            match state.controller.set_rgb_live(bri, spd, play) {
                 Ok(()) => send_http_response(stream, "200 OK", "application/json; charset=utf-8", b"{\"ok\":true}"),
                 Err(e) => {
                     let resp = format!("{{\"ok\":false,\"error\":\"{}\"}}", json_escape(&e));

@@ -1,8 +1,9 @@
 /**
- * GameSir Cyclone 2 Controller UI — Full Centerpiece Visualizer + Detailed RGB Studio
+ * GameSir Cyclone 2 Controller UI — Precision White SVG Visualizer + Full RGB Studio
  */
 (function () {
   let activePattern = null;
+  let isPlaying = true;
   let lastConnected = false;
 
   function hexToRgb(hex) {
@@ -15,7 +16,7 @@
   }
 
   function updateOverlayLeds(left, right, profile, home, briPct) {
-    const op = Math.max(0.08, Math.min(1, briPct / 100));
+    const op = Math.max(0.1, Math.min(1, briPct / 100));
     const elL = document.getElementById('ctrlLedLeft');
     const elR = document.getElementById('ctrlLedRight');
     const elP = document.getElementById('ctrlLedProfile');
@@ -37,11 +38,10 @@
     );
   }
 
-  // Subtle live preview animation on the centerpiece SVG when an animated pattern is active
   let animTick = 0;
   setInterval(() => {
     const tab = document.getElementById('tab-controller');
-    if (!activePattern || !tab || !tab.classList.contains('active')) return;
+    if (!activePattern || !isPlaying || !tab || !tab.classList.contains('active')) return;
     animTick += 1;
     const bri = parseInt(document.getElementById('ctrlRgbBri')?.value || '100', 10);
     const hsl = (h) => `hsl(${Math.round(h % 360)}, 95%, 55%)`;
@@ -51,6 +51,18 @@
     } else if (activePattern === 'pulse') {
       const c = animTick % 12 < 6 ? '#8b5cf6' : '#00b4ff';
       updateOverlayLeds(c, c, c, c, bri);
+    } else if (activePattern === 'arctic') {
+      const a = animTick % 10 < 5 ? '#c8f5ff' : '#00beff';
+      const b = animTick % 10 < 5 ? '#00beff' : '#c8f5ff';
+      updateOverlayLeds(a, b, '#ffffff', b, bri);
+    } else if (activePattern === 'solar') {
+      const a = animTick % 10 < 5 ? '#ff5a00' : '#ffbe14';
+      const b = animTick % 10 < 5 ? '#ffbe14' : '#ff3c00';
+      updateOverlayLeds(a, b, '#ff8c00', b, bri);
+    } else if (activePattern === 'lime') {
+      const a = animTick % 10 < 5 ? '#d6ff36' : '#28dc5a';
+      const b = animTick % 10 < 5 ? '#28dc5a' : '#d6ff36';
+      updateOverlayLeds(a, b, '#d6ff36', a, bri);
     } else if (activePattern === 'standoff') {
       updateOverlayLeds('#0040ff', '#ff0500', '#ffffff', '#ff0500', bri);
     } else if (activePattern === 'alarm') {
@@ -65,7 +77,7 @@
       const b = animTick % 8 < 4 ? '#550000' : '#ff0000';
       updateOverlayLeds(a, b, '#ff0000', a, bri);
     } else if (activePattern === 'off') {
-      updateOverlayLeds('#111', '#111', '#111', '#111', 5);
+      updateOverlayLeds('#334155', '#334155', '#334155', '#334155', 15);
     }
   }, 140);
 
@@ -103,18 +115,12 @@
       if (btnRumble) btnRumble.disabled = !d.connected;
       if (btnRgb) btnRgb.disabled = !d.connected;
 
-      // Update live stick dots on the full controller overlay
+      // Move thumbstick groups cleanly inside their exact wells
       const lx = d.lx ?? 128, ly = d.ly ?? 128, rx = d.rx ?? 128, ry = d.ry ?? 128;
-      const dotL = document.getElementById('ctrlStickDotL');
-      const dotR = document.getElementById('ctrlStickDotR');
-      if (dotL) {
-        dotL.setAttribute('cx', (194 + ((lx - 128) / 128) * 18).toFixed(1));
-        dotL.setAttribute('cy', (158 + ((ly - 128) / 128) * 18).toFixed(1));
-      }
-      if (dotR) {
-        dotR.setAttribute('cx', (356 + ((rx - 128) / 128) * 18).toFixed(1));
-        dotR.setAttribute('cy', (236 + ((ry - 128) / 128) * 18).toFixed(1));
-      }
+      const gL = document.getElementById('ctrlStickGroupL');
+      const gR = document.getElementById('ctrlStickGroupR');
+      if (gL) gL.setAttribute('transform', `translate(${(((lx - 128) / 128) * 14).toFixed(1)}, ${(((ly - 128) / 128) * 14).toFixed(1)})`);
+      if (gR) gR.setAttribute('transform', `translate(${(((rx - 128) / 128) * 14).toFixed(1)}, ${(((ry - 128) / 128) * 14).toFixed(1)})`);
 
       const lv = document.getElementById('ctrlStickLVal');
       const rv = document.getElementById('ctrlStickRVal');
@@ -132,7 +138,7 @@
       if (ltBar) ltBar.style.width = `${Math.round((lt / 255) * 100)}%`;
       if (rtBar) rtBar.style.width = `${Math.round((rt / 255) * 100)}%`;
 
-      // Highlight pressed buttons on controller & shoulder pills
+      // Highlight exact SVG buttons, bumpers, D-pad arms, and paddles
       const pressed = new Set(d.buttons || []);
       const toggle = (id, on) => document.getElementById(id)?.classList.toggle('is-pressed', on);
       toggle('ctrlBtnA', pressed.has('A'));
@@ -142,15 +148,23 @@
       toggle('ctrlBtnView', pressed.has('View'));
       toggle('ctrlBtnMenu', pressed.has('Menu'));
       toggle('ctrlBtnShare', pressed.has('Share'));
+      toggle('ctrlBtnM', pressed.has('M'));
+      toggle('ctrlSvgLB', pressed.has('LB'));
+      toggle('ctrlSvgRB', pressed.has('RB'));
       toggle('ctrlPillLB', pressed.has('LB'));
       toggle('ctrlPillRB', pressed.has('RB'));
       toggle('ctrlPillL4', pressed.has('L4'));
       toggle('ctrlPillR4', pressed.has('R4'));
       toggle('ctrlPillM', pressed.has('M'));
-      toggle('ctrlDpadDot', d.dpad && d.dpad !== 'neutral');
+
+      const dp = d.dpad || 'neutral';
+      toggle('ctrlDpadUp', dp.includes('up'));
+      toggle('ctrlDpadDown', dp.includes('down'));
+      toggle('ctrlDpadLeft', dp.includes('left'));
+      toggle('ctrlDpadRight', dp.includes('right'));
 
       const dpadEl = document.getElementById('ctrlDpadBadge');
-      if (dpadEl) dpadEl.textContent = `D-Pad: ${d.dpad || 'neutral'}`;
+      if (dpadEl) dpadEl.textContent = `D-Pad: ${dp}`;
       const btnsEl = document.getElementById('ctrlPressedBtns');
       if (btnsEl) btnsEl.textContent = `Pressed: ${pressed.size ? [...pressed].join(' + ') : '—'}`;
     } catch (_) {}
@@ -163,6 +177,15 @@
     const spdSlider = document.getElementById('ctrlRgbSpd');
     const spdVal = document.getElementById('ctrlRgbSpdVal');
     const modeLbl = document.getElementById('ctrlRgbModeLabel');
+    const btnPlayPause = document.getElementById('btnCtrlPlayPause');
+
+    // Click any RGB zone directly on the White Cyclone 2 SVG to open its color picker!
+    document.querySelectorAll('[data-rgb-zone]').forEach((el) => {
+      el.addEventListener('click', () => {
+        const picker = document.getElementById(el.dataset.rgbZone);
+        if (picker) picker.click();
+      });
+    });
 
     document.getElementById('ctrlProfileButtons')?.addEventListener('click', async (ev) => {
       const btn = ev.target.closest('[data-cprof]');
@@ -179,12 +202,14 @@
 
     async function sendPattern(pat) {
       activePattern = pat;
+      isPlaying = true;
+      if (btnPlayPause) btnPlayPause.textContent = 'Pause';
       document.querySelectorAll('#ctrlRgbPatterns [data-cpat]').forEach((b) => {
         const on = b.dataset.cpat === pat;
         b.classList.toggle('btn-action-primary', on);
         b.classList.toggle('btn-action-secondary', !on);
       });
-      if (modeLbl) modeLbl.textContent = `Effect: ${pat}`;
+      if (modeLbl) modeLbl.textContent = `Mode: ${pat}`;
       const brightness = parseInt(briSlider?.value || '100', 10);
       const speed = parseInt(spdSlider?.value || '10', 10);
       const res = await fetch('/api/controller/rgb-pattern', {
@@ -201,22 +226,40 @@
       sendPattern(btn.dataset.cpat);
     });
 
+    btnPlayPause?.addEventListener('click', async () => {
+      isPlaying = !isPlaying;
+      btnPlayPause.textContent = isPlaying ? 'Pause' : 'Play';
+      await fetch('/api/controller/rgb-live', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ playing: isPlaying }),
+      }).catch(() => {});
+    });
+
+    // Instant live single-byte brightness & speed updates
     briSlider?.addEventListener('input', () => {
       if (briVal) briVal.textContent = `${briSlider.value}%`;
       if (!activePattern) syncPreviewFromPickers();
     });
-    briSlider?.addEventListener('change', () => {
-      if (activePattern) sendPattern(activePattern);
+    briSlider?.addEventListener('change', async () => {
+      await fetch('/api/controller/rgb-live', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ brightness: parseInt(briSlider.value, 10) }),
+      }).catch(() => {});
     });
 
     spdSlider?.addEventListener('input', () => {
       if (spdVal) spdVal.textContent = String(spdSlider.value);
     });
-    spdSlider?.addEventListener('change', () => {
-      if (activePattern) sendPattern(activePattern);
+    spdSlider?.addEventListener('change', async () => {
+      await fetch('/api/controller/rgb-live', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ speed: parseInt(spdSlider.value, 10) }),
+      }).catch(() => {});
     });
 
-    // Per-light color pickers (+ Sync All option)
     const pickerIds = ['ctrlRgbLeft', 'ctrlRgbRight', 'ctrlRgbProfile', 'ctrlRgbHome'];
     for (const id of pickerIds) {
       document.getElementById(id)?.addEventListener('input', (ev) => {
@@ -230,6 +273,15 @@
         syncPreviewFromPickers();
       });
     }
+
+    document.getElementById('btnCtrlMatchTheme')?.addEventListener('click', () => {
+      const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#d6ff36';
+      for (const id of pickerIds) {
+        const el = document.getElementById(id);
+        if (el && accent.startsWith('#')) el.value = accent;
+      }
+      document.getElementById('btnCtrlApplyRgb')?.click();
+    });
 
     document.getElementById('btnCtrlApplyRgb')?.addEventListener('click', async () => {
       activePattern = null;
@@ -249,7 +301,6 @@
       if (feedback) feedback.textContent = res.ok ? 'Static 4-zone RGB saved!' : `Error: ${res.error || 'failed'}`;
     });
 
-    // Rumble with strength slider
     const rumSlider = document.getElementById('ctrlRumbleStrength');
     const rumLbl = document.getElementById('ctrlRumbleVal');
     rumSlider?.addEventListener('input', () => {
@@ -292,6 +343,6 @@
 
     syncPreviewFromPickers();
     pollController();
-    setInterval(pollController, 90);
+    setInterval(pollController, 85);
   });
 })();

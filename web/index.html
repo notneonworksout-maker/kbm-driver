@@ -1224,39 +1224,105 @@
                 </div>
               </div>
 
-              <!-- Real Cyclone 2 Controller Image + Live Interactive SVG Overlay -->
+              <!-- Precision Pearl-White GameSir Cyclone 2 Interactive SVG (100% exact alignment) -->
               <div class="ctrl-visual-wrap">
-                <img src="./assets/cyclone2.png" alt="GameSir Cyclone 2 Controller" class="ctrl-photo">
-                <svg class="ctrl-svg-overlay" viewBox="0 0 600 400" aria-hidden="true">
+                <svg class="ctrl-svg-main" viewBox="0 0 640 400" role="img" aria-label="White GameSir Cyclone 2 Controller">
                   <defs>
-                    <filter id="ctrlGlow" x="-40%" y="-40%" width="180%" height="180%">
+                    <linearGradient id="c2Shell" x1="0%" y1="0%" x2="0%" y2="100%">
+                      <stop offset="0%" stop-color="#f8fafc"/>
+                      <stop offset="55%" stop-color="#e9eef5"/>
+                      <stop offset="100%" stop-color="#d5dde8"/>
+                    </linearGradient>
+                    <linearGradient id="c2Grip" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#e2e8f0"/>
+                      <stop offset="100%" stop-color="#cbd5e1"/>
+                    </linearGradient>
+                    <linearGradient id="c2Bumper" x1="0%" y1="0%" x2="0%" y2="100%">
+                      <stop offset="0%" stop-color="#e2e8f0"/>
+                      <stop offset="100%" stop-color="#94a3b8"/>
+                    </linearGradient>
+                    <filter id="ctrlGlow" x="-50%" y="-50%" width="200%" height="200%">
                       <feGaussianBlur stdDeviation="7" result="blur"/>
                       <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
                     </filter>
+                    <filter id="ctrlDrop" x="-15%" y="-15%" width="130%" height="135%">
+                      <feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#000000" flood-opacity="0.55"/>
+                    </filter>
                   </defs>
-                  <!-- 4 Live RGB Zones -->
-                  <path id="ctrlLedLeft" d="M 118 225 Q 100 285 112 332" fill="none" stroke="#00e5ff" stroke-width="8" stroke-linecap="round" filter="url(#ctrlGlow)" opacity="0.85"/>
-                  <path id="ctrlLedRight" d="M 482 225 Q 500 285 488 332" fill="none" stroke="#00e5ff" stroke-width="8" stroke-linecap="round" filter="url(#ctrlGlow)" opacity="0.85"/>
-                  <circle id="ctrlLedHome" cx="300" cy="118" r="18" fill="none" stroke="#ff1e8e" stroke-width="4.5" filter="url(#ctrlGlow)" opacity="0.9"/>
-                  <rect id="ctrlLedProfile" x="282" y="218" width="36" height="5" rx="2.5" fill="#d6ff36" filter="url(#ctrlGlow)" opacity="0.9"/>
 
-                  <!-- Live Analog Sticks -->
-                  <circle cx="194" cy="158" r="28" fill="rgba(0,0,0,0.28)" stroke="rgba(255,255,255,0.2)" stroke-width="1.5"/>
-                  <circle id="ctrlStickDotL" cx="194" cy="158" r="10" fill="var(--accent)" stroke="#080808" stroke-width="2"/>
-                  <circle cx="356" cy="236" r="28" fill="rgba(0,0,0,0.28)" stroke="rgba(255,255,255,0.2)" stroke-width="1.5"/>
-                  <circle id="ctrlStickDotR" cx="356" cy="236" r="10" fill="var(--accent)" stroke="#080808" stroke-width="2"/>
+                  <!-- Top Bumpers (LB / RB) -->
+                  <path id="ctrlSvgLB" class="c2-bumper" d="M 148 76 Q 195 46 256 64 L 252 84 Q 196 70 152 94 Z"/>
+                  <path id="ctrlSvgRB" class="c2-bumper" d="M 492 76 Q 445 46 384 64 L 388 84 Q 444 70 488 94 Z"/>
 
-                  <!-- Live Face Buttons (A, B, X, Y) -->
-                  <circle id="ctrlBtnY" cx="412" cy="126" r="13" class="ctrl-btn-dot"/>
-                  <circle id="ctrlBtnB" cx="442" cy="156" r="13" class="ctrl-btn-dot"/>
-                  <circle id="ctrlBtnA" cx="412" cy="186" r="13" class="ctrl-btn-dot"/>
-                  <circle id="ctrlBtnX" cx="382" cy="156" r="13" class="ctrl-btn-dot"/>
+                  <!-- Pearl-White Sculpted Cyclone 2 Shell -->
+                  <path filter="url(#ctrlDrop)" fill="url(#c2Shell)" stroke="#cbd5e1" stroke-width="2"
+                        d="M 210 74
+                           C 248 64, 276 74, 320 74
+                           C 364 74, 392 64, 430 74
+                           C 482 88, 520 132, 538 205
+                           C 554 272, 560 338, 520 364
+                           C 486 386, 444 358, 412 308
+                           C 394 280, 366 276, 320 276
+                           C 274 276, 246 280, 228 308
+                           C 196 358, 154 386, 120 364
+                           C 80 338, 86 272, 102 205
+                           C 120 132, 158 88, 210 74 Z"/>
 
-                  <!-- Live D-Pad + Center Buttons -->
-                  <circle id="ctrlDpadDot" cx="242" cy="236" r="11" class="ctrl-btn-dot"/>
-                  <circle id="ctrlBtnView" cx="262" cy="156" r="8" class="ctrl-btn-dot"/>
-                  <circle id="ctrlBtnMenu" cx="338" cy="156" r="8" class="ctrl-btn-dot"/>
-                  <circle id="ctrlBtnShare" cx="300" cy="166" r="7" class="ctrl-btn-dot"/>
+                  <!-- Subtle Grip Contour Panels -->
+                  <path fill="url(#c2Grip)" opacity="0.55" d="M 136 188 C 110 236, 98 308, 128 348 C 148 370, 178 350, 200 308 C 180 278, 160 236, 152 192 Z"/>
+                  <path fill="url(#c2Grip)" opacity="0.55" d="M 504 188 C 530 236, 542 308, 512 348 C 492 370, 462 350, 440 308 C 460 278, 480 236, 488 192 Z"/>
+
+                  <!-- 4 Clickable Live RGB Zones (Left Grip, Right Grip, Home Ring, Profile Bar) -->
+                  <path id="ctrlLedLeft" data-rgb-zone="ctrlRgbLeft" class="c2-rgb-zone"
+                        d="M 140 212 Q 124 274 138 332" fill="none" stroke="#00e5ff" stroke-width="9" stroke-linecap="round" filter="url(#ctrlGlow)"/>
+                  <path id="ctrlLedRight" data-rgb-zone="ctrlRgbRight" class="c2-rgb-zone"
+                        d="M 500 212 Q 516 274 502 332" fill="none" stroke="#00e5ff" stroke-width="9" stroke-linecap="round" filter="url(#ctrlGlow)"/>
+                  <circle id="ctrlLedHome" data-rgb-zone="ctrlRgbHome" class="c2-rgb-zone"
+                          cx="320" cy="118" r="20" fill="#1e293b" stroke="#ff1e8e" stroke-width="5" filter="url(#ctrlGlow)"/>
+                  <text x="320" y="123" text-anchor="middle" font-size="11" font-weight="700" fill="#f8fafc" pointer-events="none">GS</text>
+                  <rect id="ctrlLedProfile" data-rgb-zone="ctrlRgbProfile" class="c2-rgb-zone"
+                        x="296" y="216" width="48" height="7" rx="3.5" fill="#d6ff36" filter="url(#ctrlGlow)"/>
+
+                  <!-- Center Utility Buttons (View, Share, Menu, M) -->
+                  <circle id="ctrlBtnView" cx="272" cy="156" r="10" class="c2-btn-circle"/>
+                  <text x="272" y="159" text-anchor="middle" font-size="8" font-weight="700" fill="#475569" pointer-events="none">⊞</text>
+                  <circle id="ctrlBtnShare" cx="320" cy="166" r="9" class="c2-btn-circle"/>
+                  <circle id="ctrlBtnMenu" cx="368" cy="156" r="10" class="c2-btn-circle"/>
+                  <text x="368" y="159" text-anchor="middle" font-size="9" font-weight="700" fill="#475569" pointer-events="none">≡</text>
+                  <circle id="ctrlBtnM" cx="320" cy="196" r="9" class="c2-btn-circle"/>
+                  <text x="320" y="199" text-anchor="middle" font-size="8" font-weight="800" fill="#475569" pointer-events="none">M</text>
+
+                  <!-- Hall-Effect Left Thumbstick (exact centered well) -->
+                  <circle cx="195" cy="162" r="34" fill="#cbd5e1" stroke="#94a3b8" stroke-width="2"/>
+                  <circle cx="195" cy="162" r="27" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5"/>
+                  <g id="ctrlStickGroupL">
+                    <circle cx="195" cy="162" r="20" fill="#f1f5f9" stroke="#64748b" stroke-width="2.5"/>
+                    <circle cx="195" cy="162" r="13" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1"/>
+                  </g>
+
+                  <!-- Crisp 8-Way D-Pad -->
+                  <g id="ctrlDpadGroup">
+                    <circle cx="242" cy="238" r="30" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1.5"/>
+                    <rect id="ctrlDpadUp" x="234" y="212" width="16" height="20" rx="4" class="c2-dpad-arm"/>
+                    <rect id="ctrlDpadDown" x="234" y="244" width="16" height="20" rx="4" class="c2-dpad-arm"/>
+                    <rect id="ctrlDpadLeft" x="216" y="230" width="20" height="16" rx="4" class="c2-dpad-arm"/>
+                    <rect id="ctrlDpadRight" x="248" y="230" width="20" height="16" rx="4" class="c2-dpad-arm"/>
+                    <circle cx="242" cy="238" r="6" fill="#cbd5e1"/>
+                  </g>
+
+                  <!-- Hall-Effect Right Thumbstick (exact centered well) -->
+                  <circle cx="398" cy="238" r="34" fill="#cbd5e1" stroke="#94a3b8" stroke-width="2"/>
+                  <circle cx="398" cy="238" r="27" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5"/>
+                  <g id="ctrlStickGroupR">
+                    <circle cx="398" cy="238" r="20" fill="#f1f5f9" stroke="#64748b" stroke-width="2.5"/>
+                    <circle cx="398" cy="238" r="13" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1"/>
+                  </g>
+
+                  <!-- ABXY Face Buttons (exact diamond around cx=448, cy=162) -->
+                  <g id="ctrlBtnY" class="c2-face-btn"><circle cx="448" cy="128" r="15"/><text x="448" y="133" fill="#eab308">Y</text></g>
+                  <g id="ctrlBtnB" class="c2-face-btn"><circle cx="482" cy="162" r="15"/><text x="482" y="167" fill="#ef4444">B</text></g>
+                  <g id="ctrlBtnA" class="c2-face-btn"><circle cx="448" cy="196" r="15"/><text x="448" y="201" fill="#22c55e">A</text></g>
+                  <g id="ctrlBtnX" class="c2-face-btn"><circle cx="414" cy="162" r="15"/><text x="414" y="167" fill="#3b82f6">X</text></g>
                 </svg>
               </div>
 
@@ -1275,19 +1341,25 @@
             <div class="surface-card">
               <div class="card-header-row">
                 <h3>Controller RGB Studio</h3>
-                <span class="card-subtitle" id="ctrlRgbModeLabel">4-Zone &amp; Animated</span>
+                <div style="display: flex; gap: 8px; align-items: center;">
+                  <span class="card-subtitle" id="ctrlRgbModeLabel">4-Zone &amp; Animated</span>
+                  <button type="button" class="btn-action-secondary extra-row-btn" id="btnCtrlPlayPause">Pause</button>
+                </div>
               </div>
 
               <div class="control-field">
-                <label>Lighting Effects</label>
+                <label>Hardware Lighting Modes</label>
                 <div class="zone-chips" id="ctrlRgbPatterns">
                   <button type="button" class="btn-action-secondary zone-chip" data-cpat="flow">Flow</button>
                   <button type="button" class="btn-action-secondary zone-chip" data-cpat="rainbow">Rainbow</button>
                   <button type="button" class="btn-action-secondary zone-chip" data-cpat="pulse">Pulse</button>
-                  <button type="button" class="btn-action-secondary zone-chip" data-cpat="standoff">Standoff</button>
-                  <button type="button" class="btn-action-secondary zone-chip" data-cpat="alarm">Alarm</button>
+                  <button type="button" class="btn-action-secondary zone-chip" data-cpat="arctic">Arctic Frost</button>
+                  <button type="button" class="btn-action-secondary zone-chip" data-cpat="solar">Solar Flare</button>
+                  <button type="button" class="btn-action-secondary zone-chip" data-cpat="lime">Toxic Lime</button>
                   <button type="button" class="btn-action-secondary zone-chip" data-cpat="cyberpunk">Cyberpunk</button>
                   <button type="button" class="btn-action-secondary zone-chip" data-cpat="blackwall">Blackwall</button>
+                  <button type="button" class="btn-action-secondary zone-chip" data-cpat="standoff">Standoff</button>
+                  <button type="button" class="btn-action-secondary zone-chip" data-cpat="alarm">Alarm</button>
                   <button type="button" class="btn-action-secondary zone-chip" data-cpat="off">Off</button>
                 </div>
               </div>
@@ -1305,7 +1377,7 @@
 
               <div class="control-field">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                  <label style="margin: 0;">Per-Light Custom Colors (4 Zones)</label>
+                  <label style="margin: 0;">Per-Light Custom Colors (click zones on controller too)</label>
                   <label style="font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; cursor: pointer;">
                     <input type="checkbox" id="ctrlRgbSyncAll" style="accent-color: var(--accent);"> Sync all
                   </label>
@@ -1318,6 +1390,7 @@
                 </div>
                 <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
                   <button type="button" class="btn-action-primary" id="btnCtrlApplyRgb" style="height: 38px; padding: 0 18px; width: auto;">Apply Static Colors</button>
+                  <button type="button" class="btn-action-secondary" id="btnCtrlMatchTheme" style="height: 38px; padding: 0 14px; width: auto;">Match App Theme</button>
                   <span class="text-mono" id="ctrlActionFeedback" style="font-size: 12px; color: var(--muted);"></span>
                 </div>
               </div>
