@@ -309,12 +309,12 @@ impl ControllerManager {
     }
 
     /// Sets the 4 addressable LEDs (Left Grip, Right Grip, Profile, Home) + brightness (0..100)
-    /// using the verified Bank 0x20 Slot 1 124-byte tiled frame format.
+    /// using the verified Bank 0x20 Slot 1 format: header [count=1, 0x05, speed, brightness].
     pub fn set_rgb(&self, colors: [(u8, u8, u8); 4], brightness: u8) -> Result<(), String> {
         let bri = brightness.min(100);
         let mut rec = [0u8; LED_REC_LEN];
-        rec[0] = 0x05; // keyframe/static engine
-        rec[1] = 0x00;
+        rec[0] = 0x01; // 1 static frame
+        rec[1] = 0x05; // keyframe/palette engine marker
         rec[2] = 0x0A; // speed
         rec[3] = bri;
 
@@ -325,14 +325,99 @@ impl ControllerManager {
             colors[0]
         };
         let frame = [colors[0], colors[1], filler, colors[2], colors[3]];
-        for f in 0..8 {
-            for (p, &(r, g, b)) in frame.iter().enumerate() {
-                let off = 4 + (f * 5 + p) * 3;
-                if off + 2 < rec.len() {
-                    rec[off] = r;
-                    rec[off + 1] = g;
-                    rec[off + 2] = b;
-                }
+        for (p, &(r, g, b)) in frame.iter().enumerate() {
+            let off = 4 + p * 3;
+            rec[off] = r;
+            rec[off + 1] = g;
+            rec[off + 2] = b;
+        }
+
+        let slot_addr = 0x0001 + LED_SLOT * (LED_REC_LEN as u16);
+        self.write_reg(LED_BANK, slot_addr, &rec)?;
+        self.write_reg(LED_BANK, 0x0000, &[LED_SLOT as u8])?;
+        self.logger.log(
+            "CONTROLLER",
+            &format!("Updated Cyclone 2 static 4-zone RGB (brightness={}%)", bri),
+        );
+        Ok(())
+    }
+
+    /// Writes an official animated Cyclone 2 RGB pattern ("flow", "rainbow", "pulse", "standoff", "alarm", "off")
+    /// with brightness (0..100) and UI speed (1..20, higher = faster).
+    pub fn set_pattern(&self, pattern: &str, brightness: u8, speed: u8) -> Result<(), String> {
+        let bri = if pattern == "off" { 0 } else { brightness.min(100) };
+        let ui_spd = speed.clamp(1, 20);
+        let raw_spd = 21 - ui_spd; // device uses 1 = fastest, 20 = slowest
+
+        let mut rec = [0u8; LED_REC_LEN];
+        match pattern {
+            "flow" => {
+                let frames: &[[(u8, u8, u8); 4]] = &[
+                    [(0, 255, 0), (255, 255, 0), (255, 0, 0), (255, 0, 0)],
+                    [(0, 0, 255), (0, 255, 128), (255, 128, 0), (0, 255, 255)],
+                    [(0, 128, 0), (128, 0, 0), (255, 255, 255), (0, 0, 255)],
+                    [(0, 255, 0), (0, 255, 0), (0, 20, 255), (1, 0, 0)],
+                    [(255, 255, 0), (0, 128, 128), (0, 15, 255), (255, 0, 128)],
+                ];
+                fill_keyframe_record(&mut rec, frames, raw_spd, bri);
+            }
+            "rainbow" => {
+                let frames: &[[(u8, u8, u8); 4]] = &[
+                    [(255, 0, 0), (255, 0, 0), (255, 0, 0), (255, 0, 0)],
+                    [(255, 165, 0), (255, 165, 0), (255, 165, 0), (255, 165, 0)],
+                    [(255, 255, 0), (255, 255, 0), (255, 255, 0), (255, 255, 0)],
+                    [(0, 255, 0), (0, 255, 0), (0, 255, 0), (0, 255, 0)],
+                    [(0, 255, 255), (0, 255, 255), (0, 255, 255), (0, 255, 255)],
+                    [(0, 0, 255), (0, 0, 255), (0, 0, 255), (0, 0, 255)],
+                    [(160, 0, 255), (160, 0, 255), (160, 0, 255), (160, 0, 255)],
+                    [(255, 0, 180), (255, 0, 180), (255, 0, 180), (255, 0, 180)],
+                ];
+                fill_keyframe_record(&mut rec, frames, raw_spd, bri);
+            }
+            "pulse" => {
+                let frames: &[[(u8, u8, u8); 4]] = &[
+                    [(128, 0, 255), (128, 0, 255), (255, 0, 200), (255, 0, 0)],
+                    [(0, 128, 255), (0, 128, 255), (0, 128, 255), (0, 200, 255)],
+                ];
+                fill_keyframe_record(&mut rec, frames, raw_spd, bri);
+            }
+            "standoff" => {
+                let frames: &[[(u8, u8, u8); 4]] = &[
+                    [(0, 64, 255), (255, 5, 0), (255, 255, 255), (255, 5, 0)],
+                ];
+                fill_keyframe_record(&mut rec, frames, raw_spd, bri);
+            }
+            "alarm" => {
+                let frames: &[[(u8, u8, u8); 4]] = &[
+                    [(255, 0, 0), (255, 0, 0), (255, 0, 0), (255, 0, 0)],
+                    [(10, 0, 0), (10, 0, 0), (10, 0, 0), (10, 0, 0)],
+                    [(255, 0, 0), (255, 0, 0), (255, 0, 0), (255, 0, 0)],
+                    [(10, 0, 0), (10, 0, 0), (10, 0, 0), (10, 0, 0)],
+                ];
+                fill_keyframe_record(&mut rec, frames, raw_spd, bri);
+            }
+            "cyberpunk" => {
+                let frames: &[[(u8, u8, u8); 4]] = &[
+                    [(0, 229, 255), (255, 30, 142), (214, 255, 54), (255, 30, 142)],
+                    [(140, 40, 255), (0, 229, 255), (0, 229, 255), (140, 40, 255)],
+                    [(255, 30, 142), (0, 229, 255), (255, 30, 142), (0, 229, 255)],
+                ];
+                fill_keyframe_record(&mut rec, frames, raw_spd, bri);
+            }
+            "blackwall" => {
+                let frames: &[[(u8, u8, u8); 4]] = &[
+                    [(220, 0, 0), (40, 0, 0), (255, 0, 0), (180, 0, 0)],
+                    [(60, 0, 0), (255, 0, 0), (90, 0, 0), (255, 0, 0)],
+                    [(255, 0, 0), (120, 0, 0), (255, 0, 0), (40, 0, 0)],
+                ];
+                fill_keyframe_record(&mut rec, frames, raw_spd, bri);
+            }
+            _ => {
+                // off
+                rec[0] = 1;
+                rec[1] = 0x05;
+                rec[2] = raw_spd;
+                rec[3] = 0;
             }
         }
 
@@ -341,12 +426,25 @@ impl ControllerManager {
         self.write_reg(LED_BANK, 0x0000, &[LED_SLOT as u8])?;
         self.logger.log(
             "CONTROLLER",
-            &format!("Updated Cyclone 2 RGB (brightness={}%)", bri),
+            &format!(
+                "Applied Cyclone 2 RGB pattern='{}' bri={}% speed={}",
+                pattern, bri, ui_spd
+            ),
         );
         Ok(())
     }
 
-    pub fn set_power(&self, pickup_wake: Option<bool>, sleep_mins: Option<u8>) -> Result<(), String> {
+    pub fn set_power(
+        &self,
+        pickup_wake: Option<bool>,
+        sleep_mins: Option<u8>,
+        audio_reactive: Option<bool>,
+    ) -> Result<(), String> {
+        if let Some(ar) = audio_reactive {
+            self.write_reg(LED_BANK, 0x026D, &[if ar { 1 } else { 0 }])?;
+            self.logger
+                .log("CONTROLLER", &format!("Set Cyclone 2 audio-reactive={}", ar));
+        }
         if let Some(pw) = pickup_wake {
             self.write_reg(LED_BANK, 0x0272, &[if pw { 1 } else { 0 }])?;
             self.logger
@@ -360,6 +458,31 @@ impl ControllerManager {
             );
         }
         Ok(())
+    }
+}
+
+fn fill_keyframe_record(
+    rec: &mut [u8; LED_REC_LEN],
+    frames: &[[(u8, u8, u8); 4]],
+    raw_spd: u8,
+    bri: u8,
+) {
+    let count = frames.len().min(8);
+    rec[0] = count as u8;
+    rec[1] = 0x05;
+    rec[2] = raw_spd;
+    rec[3] = bri;
+    for (f, cols) in frames.iter().take(8).enumerate() {
+        let filler = if cols[0] == (0, 0, 0) { (1, 1, 1) } else { cols[0] };
+        let frame = [cols[0], cols[1], filler, cols[2], cols[3]];
+        for (p, &(r, g, b)) in frame.iter().enumerate() {
+            let off = 4 + (f * 5 + p) * 3;
+            if off + 2 < rec.len() {
+                rec[off] = r;
+                rec[off + 1] = g;
+                rec[off + 2] = b;
+            }
+        }
     }
 }
 

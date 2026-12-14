@@ -844,6 +844,18 @@ fn handle_api(
                 }
             }
         }
+        ("POST", "/api/controller/rgb-pattern") => {
+            let pattern = json::get_string(body, "pattern").unwrap_or_else(|| "flow".to_string());
+            let bri = json::get_u64(body, "brightness").unwrap_or(100) as u8;
+            let spd = json::get_u64(body, "speed").unwrap_or(10) as u8;
+            match state.controller.set_pattern(&pattern, bri, spd) {
+                Ok(()) => send_http_response(stream, "200 OK", "application/json; charset=utf-8", b"{\"ok\":true}"),
+                Err(e) => {
+                    let resp = format!("{{\"ok\":false,\"error\":\"{}\"}}", json_escape(&e));
+                    send_http_response(stream, "400 Bad Request", "application/json; charset=utf-8", resp.as_bytes());
+                }
+            }
+        }
         ("POST", "/api/controller/power") => {
             let pw = if body.contains("\"pickupWake\":true") || body.contains("\"pickupWake\": true") {
                 Some(true)
@@ -852,8 +864,15 @@ fn handle_api(
             } else {
                 None
             };
+            let ar = if body.contains("\"audioReactive\":true") || body.contains("\"audioReactive\": true") {
+                Some(true)
+            } else if body.contains("\"audioReactive\":false") || body.contains("\"audioReactive\": false") {
+                Some(false)
+            } else {
+                None
+            };
             let sleep = json::get_u64(body, "sleepMinutes").map(|v| v as u8);
-            match state.controller.set_power(pw, sleep) {
+            match state.controller.set_power(pw, sleep, ar) {
                 Ok(()) => send_http_response(stream, "200 OK", "application/json; charset=utf-8", b"{\"ok\":true}"),
                 Err(e) => {
                     let resp = format!("{{\"ok\":false,\"error\":\"{}\"}}", json_escape(&e));

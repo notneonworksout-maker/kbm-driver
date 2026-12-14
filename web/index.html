@@ -1189,79 +1189,157 @@
 
         <!-- GAMESIR CYCLONE 2 CONTROLLER -->
         <div class="tab-pane" id="tab-controller">
-          <div class="panel-grid-2col" style="margin-bottom: 20px;">
-            <div class="surface-card">
-              <div class="card-header-row">
+          <!-- Centerpiece Full Controller Stage (mirrors EvoFox Ronin stage) -->
+          <div class="surface-card" style="margin-bottom: 20px;">
+            <div class="card-header-row">
+              <div style="display: flex; align-items: center; gap: 10px;">
                 <h3>GameSir Cyclone 2</h3>
                 <span class="card-subtitle text-mono" id="ctrlStatusBadge">Checking…</span>
               </div>
-              <p class="modal-body-text" id="ctrlStatusText">Looking for GameSir Cyclone 2 on /dev/hidraw…</p>
-              <div class="zone-chips" id="ctrlProfileButtons" style="margin-bottom: 14px;">
-                <button type="button" class="btn-action-secondary zone-chip" data-cprof="1">Profile 1</button>
-                <button type="button" class="btn-action-secondary zone-chip" data-cprof="2">Profile 2</button>
-                <button type="button" class="btn-action-secondary zone-chip" data-cprof="3">Profile 3</button>
-                <button type="button" class="btn-action-secondary zone-chip" data-cprof="4">Profile 4</button>
-              </div>
-              <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
-                <button type="button" class="btn-action-primary" id="btnCtrlRumble" style="height: 36px; padding: 0 16px; width: auto;">Test Rumble</button>
-                <span class="text-mono" id="ctrlActionFeedback" style="font-size: 12px; color: var(--muted);"></span>
+              <div class="zone-chips" id="ctrlProfileButtons">
+                <button type="button" class="btn-action-secondary zone-chip" data-cprof="1">P1</button>
+                <button type="button" class="btn-action-secondary zone-chip" data-cprof="2">P2</button>
+                <button type="button" class="btn-action-secondary zone-chip" data-cprof="3">P3</button>
+                <button type="button" class="btn-action-secondary zone-chip" data-cprof="4">P4</button>
               </div>
             </div>
 
-            <div class="surface-card">
-              <div class="card-header-row">
-                <h3>Live Input Visualizer</h3>
-                <span class="card-subtitle text-mono" id="ctrlDpadBadge">D-Pad: neutral</span>
-              </div>
-              <div style="display: flex; gap: 20px; align-items: center; justify-content: space-around; flex-wrap: wrap; margin-bottom: 12px;">
-                <div style="text-align: center;">
-                  <canvas id="ctrlStickL" width="110" height="110" style="border-radius: 50%; background: var(--well-dark); border: 1px solid var(--line-strong);"></canvas>
-                  <div class="text-mono" id="ctrlStickLVal" style="font-size: 11px; color: var(--muted); margin-top: 4px;">L: 128, 128</div>
+            <div class="ctrl-hero-stage" id="ctrlHeroStage">
+              <!-- Top LT / RT analog trigger pressure bars -->
+              <div class="ctrl-triggers-row">
+                <div class="ctrl-trig-box">
+                  <div class="ctrl-trig-lbl"><span>LT</span><span id="ctrlLtVal" class="text-mono">0</span></div>
+                  <div class="ctrl-trig-track"><div id="ctrlLtBar" class="ctrl-trig-fill"></div></div>
                 </div>
-                <div style="display: flex; flex-direction: column; gap: 10px; min-width: 110px;">
-                  <div>
-                    <div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--muted);"><span>LT</span><span id="ctrlLtVal" class="text-mono">0</span></div>
-                    <div style="height: 8px; border-radius: 999px; background: var(--well-dark); overflow: hidden;"><div id="ctrlLtBar" style="height: 100%; width: 0%; background: var(--accent);"></div></div>
-                  </div>
-                  <div>
-                    <div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--muted);"><span>RT</span><span id="ctrlRtVal" class="text-mono">0</span></div>
-                    <div style="height: 8px; border-radius: 999px; background: var(--well-dark); overflow: hidden;"><div id="ctrlRtBar" style="height: 100%; width: 0%; background: var(--accent);"></div></div>
-                  </div>
+                <div class="ctrl-paddle-pills">
+                  <span class="ctrl-pill" id="ctrlPillLB">LB</span>
+                  <span class="ctrl-pill" id="ctrlPillL4">L4</span>
+                  <span class="ctrl-pill" id="ctrlPillM">M</span>
+                  <span class="ctrl-pill" id="ctrlPillR4">R4</span>
+                  <span class="ctrl-pill" id="ctrlPillRB">RB</span>
                 </div>
-                <div style="text-align: center;">
-                  <canvas id="ctrlStickR" width="110" height="110" style="border-radius: 50%; background: var(--well-dark); border: 1px solid var(--line-strong);"></canvas>
-                  <div class="text-mono" id="ctrlStickRVal" style="font-size: 11px; color: var(--muted); margin-top: 4px;">R: 128, 128</div>
+                <div class="ctrl-trig-box">
+                  <div class="ctrl-trig-lbl"><span>RT</span><span id="ctrlRtVal" class="text-mono">0</span></div>
+                  <div class="ctrl-trig-track"><div id="ctrlRtBar" class="ctrl-trig-fill"></div></div>
                 </div>
               </div>
-              <div class="extra-empty text-mono" id="ctrlPressedBtns">Pressed: —</div>
+
+              <!-- Real Cyclone 2 Controller Image + Live Interactive SVG Overlay -->
+              <div class="ctrl-visual-wrap">
+                <img src="./assets/cyclone2.png" alt="GameSir Cyclone 2 Controller" class="ctrl-photo">
+                <svg class="ctrl-svg-overlay" viewBox="0 0 600 400" aria-hidden="true">
+                  <defs>
+                    <filter id="ctrlGlow" x="-40%" y="-40%" width="180%" height="180%">
+                      <feGaussianBlur stdDeviation="7" result="blur"/>
+                      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                    </filter>
+                  </defs>
+                  <!-- 4 Live RGB Zones -->
+                  <path id="ctrlLedLeft" d="M 118 225 Q 100 285 112 332" fill="none" stroke="#00e5ff" stroke-width="8" stroke-linecap="round" filter="url(#ctrlGlow)" opacity="0.85"/>
+                  <path id="ctrlLedRight" d="M 482 225 Q 500 285 488 332" fill="none" stroke="#00e5ff" stroke-width="8" stroke-linecap="round" filter="url(#ctrlGlow)" opacity="0.85"/>
+                  <circle id="ctrlLedHome" cx="300" cy="118" r="18" fill="none" stroke="#ff1e8e" stroke-width="4.5" filter="url(#ctrlGlow)" opacity="0.9"/>
+                  <rect id="ctrlLedProfile" x="282" y="218" width="36" height="5" rx="2.5" fill="#d6ff36" filter="url(#ctrlGlow)" opacity="0.9"/>
+
+                  <!-- Live Analog Sticks -->
+                  <circle cx="194" cy="158" r="28" fill="rgba(0,0,0,0.28)" stroke="rgba(255,255,255,0.2)" stroke-width="1.5"/>
+                  <circle id="ctrlStickDotL" cx="194" cy="158" r="10" fill="var(--accent)" stroke="#080808" stroke-width="2"/>
+                  <circle cx="356" cy="236" r="28" fill="rgba(0,0,0,0.28)" stroke="rgba(255,255,255,0.2)" stroke-width="1.5"/>
+                  <circle id="ctrlStickDotR" cx="356" cy="236" r="10" fill="var(--accent)" stroke="#080808" stroke-width="2"/>
+
+                  <!-- Live Face Buttons (A, B, X, Y) -->
+                  <circle id="ctrlBtnY" cx="412" cy="126" r="13" class="ctrl-btn-dot"/>
+                  <circle id="ctrlBtnB" cx="442" cy="156" r="13" class="ctrl-btn-dot"/>
+                  <circle id="ctrlBtnA" cx="412" cy="186" r="13" class="ctrl-btn-dot"/>
+                  <circle id="ctrlBtnX" cx="382" cy="156" r="13" class="ctrl-btn-dot"/>
+
+                  <!-- Live D-Pad + Center Buttons -->
+                  <circle id="ctrlDpadDot" cx="242" cy="236" r="11" class="ctrl-btn-dot"/>
+                  <circle id="ctrlBtnView" cx="262" cy="156" r="8" class="ctrl-btn-dot"/>
+                  <circle id="ctrlBtnMenu" cx="338" cy="156" r="8" class="ctrl-btn-dot"/>
+                  <circle id="ctrlBtnShare" cx="300" cy="166" r="7" class="ctrl-btn-dot"/>
+                </svg>
+              </div>
+
+              <!-- Live Telemetry Footer inside Stage -->
+              <div class="ctrl-stage-footer">
+                <span class="text-mono" id="ctrlStickLVal">L: 128, 128</span>
+                <span class="text-mono" id="ctrlDpadBadge">D-Pad: neutral</span>
+                <span class="text-mono" id="ctrlPressedBtns">Pressed: —</span>
+                <span class="text-mono" id="ctrlStickRVal">R: 128, 128</span>
+              </div>
             </div>
           </div>
 
+          <!-- Detailed Controller RGB Studio + Rumble/Power -->
           <div class="panel-grid-2col">
             <div class="surface-card">
               <div class="card-header-row">
-                <h3>Controller RGB (4 Zones)</h3>
-                <span class="card-subtitle">Bank 0x20</span>
+                <h3>Controller RGB Studio</h3>
+                <span class="card-subtitle" id="ctrlRgbModeLabel">4-Zone &amp; Animated</span>
               </div>
-              <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px;">
-                <label class="smart-toggle-row"><span><strong>Left Grip</strong></span><input type="color" id="ctrlRgbLeft" value="#00e5ff"></label>
-                <label class="smart-toggle-row"><span><strong>Right Grip</strong></span><input type="color" id="ctrlRgbRight" value="#00e5ff"></label>
-                <label class="smart-toggle-row"><span><strong>Profile LED</strong></span><input type="color" id="ctrlRgbProfile" value="#d6ff36"></label>
-                <label class="smart-toggle-row"><span><strong>Home LED</strong></span><input type="color" id="ctrlRgbHome" value="#ff1e8e"></label>
+
+              <div class="control-field">
+                <label>Lighting Effects</label>
+                <div class="zone-chips" id="ctrlRgbPatterns">
+                  <button type="button" class="btn-action-secondary zone-chip" data-cpat="flow">Flow</button>
+                  <button type="button" class="btn-action-secondary zone-chip" data-cpat="rainbow">Rainbow</button>
+                  <button type="button" class="btn-action-secondary zone-chip" data-cpat="pulse">Pulse</button>
+                  <button type="button" class="btn-action-secondary zone-chip" data-cpat="standoff">Standoff</button>
+                  <button type="button" class="btn-action-secondary zone-chip" data-cpat="alarm">Alarm</button>
+                  <button type="button" class="btn-action-secondary zone-chip" data-cpat="cyberpunk">Cyberpunk</button>
+                  <button type="button" class="btn-action-secondary zone-chip" data-cpat="blackwall">Blackwall</button>
+                  <button type="button" class="btn-action-secondary zone-chip" data-cpat="off">Off</button>
+                </div>
               </div>
-              <div class="smart-toggle-row" style="margin-bottom: 12px;">
-                <span><strong>Brightness</strong><small id="ctrlRgbBriVal">100%</small></span>
-                <input type="range" id="ctrlRgbBri" min="0" max="100" value="100" style="width: 130px; accent-color: var(--accent);">
+
+              <div class="control-field" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <div class="smart-toggle-row">
+                  <span><strong>Brightness</strong><small id="ctrlRgbBriVal">100%</small></span>
+                  <input type="range" id="ctrlRgbBri" min="0" max="100" value="100" style="width: 90px; accent-color: var(--accent);">
+                </div>
+                <div class="smart-toggle-row">
+                  <span><strong>Speed</strong><small id="ctrlRgbSpdVal">10</small></span>
+                  <input type="range" id="ctrlRgbSpd" min="1" max="20" value="10" style="width: 90px; accent-color: var(--accent);">
+                </div>
               </div>
-              <button type="button" class="btn-action-primary" id="btnCtrlApplyRgb" style="height: 38px; padding: 0 18px; width: auto;">Apply Controller RGB</button>
+
+              <div class="control-field">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                  <label style="margin: 0;">Per-Light Custom Colors (4 Zones)</label>
+                  <label style="font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; cursor: pointer;">
+                    <input type="checkbox" id="ctrlRgbSyncAll" style="accent-color: var(--accent);"> Sync all
+                  </label>
+                </div>
+                <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 10px;">
+                  <label class="smart-toggle-row"><span><strong>Left Grip</strong></span><input type="color" id="ctrlRgbLeft" value="#00e5ff"></label>
+                  <label class="smart-toggle-row"><span><strong>Right Grip</strong></span><input type="color" id="ctrlRgbRight" value="#00e5ff"></label>
+                  <label class="smart-toggle-row"><span><strong>Profile LED</strong></span><input type="color" id="ctrlRgbProfile" value="#d6ff36"></label>
+                  <label class="smart-toggle-row"><span><strong>Home LED</strong></span><input type="color" id="ctrlRgbHome" value="#ff1e8e"></label>
+                </div>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                  <button type="button" class="btn-action-primary" id="btnCtrlApplyRgb" style="height: 38px; padding: 0 18px; width: auto;">Apply Static Colors</button>
+                  <span class="text-mono" id="ctrlActionFeedback" style="font-size: 12px; color: var(--muted);"></span>
+                </div>
+              </div>
             </div>
 
             <div class="surface-card">
               <div class="card-header-row">
-                <h3>Controller Power</h3>
-                <span class="card-subtitle">Saved on controller</span>
+                <h3>Rumble, Audio &amp; Power</h3>
+                <span class="card-subtitle" id="ctrlStatusText">Checking…</span>
               </div>
               <div class="smart-toggle-list">
+                <div class="smart-toggle-row">
+                  <span><strong>Rumble Test</strong><small id="ctrlRumbleVal">Strength 75%</small></span>
+                  <div style="display: flex; gap: 8px; align-items: center;">
+                    <input type="range" id="ctrlRumbleStrength" min="20" max="100" value="75" style="width: 90px; accent-color: var(--accent);">
+                    <button type="button" class="btn-action-primary extra-row-btn" id="btnCtrlRumble">Pulse</button>
+                  </div>
+                </div>
+                <label class="smart-toggle-row">
+                  <span><strong>Hardware Audio-Reactive RGB</strong><small>Cyclone 2 built-in sound-reactive LEDs</small></span>
+                  <input type="checkbox" id="ctrlAudioReactive">
+                </label>
                 <label class="smart-toggle-row">
                   <span><strong>Pick-Up-To-Wake</strong><small>Wake controller automatically when lifted</small></span>
                   <input type="checkbox" id="ctrlPickupWake" checked>
