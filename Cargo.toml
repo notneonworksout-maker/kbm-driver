@@ -1,0 +1,12 @@
+[package]
+name = "evofox-ronin-app"
+version = "1.2.0"
+edition = "2021"
+description = "KBM Driver — Zero-dependency Rust Linux Keyboard & Mouse Launch Center (EvoFox Ronin + Kreo Griffin)"
+repository = "https://github.com/notneonworksout-maker/kbm-driver"
+license = "MIT"
+
+[profile.release]
+opt-level = 3
+lto = true
+strip = true

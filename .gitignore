@@ -1,0 +1,12 @@
+# Build artifacts
+/target/
+
+# Local runtime state & logs
+*.log
+*.log.*
+/backups/
+app-rules.json
+smart-config.json
+mouse-buttons.json
+__pycache__/
+*.pyc

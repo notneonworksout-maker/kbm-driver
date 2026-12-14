@@ -1,0 +1,22 @@
+{
+  "id": "evofox-ronin-75",
+  "type": "keyboard",
+  "name": "EvoFox Ronin 75% Wireless",
+  "vendor": "Amkette / Shinetek",
+  "driver": "shinetek-hidraw-64",
+  "usb": {
+    "vendorId": "0x1A2C",
+    "productIds": ["0xA157", "0x8FF0"],
+    "usagePage": "0xFF02",
+    "usage": "0x0002"
+  },
+  "capabilities": {
+    "rgbEffects": 21,
+    "perKeyRgb": true,
+    "keyRemapLayers": 2,
+    "batteryTelemetry": true,
+    "audioVisualizer": true,
+    "ambientScreenSync": true
+  },
+  "udevRule": "KERNEL==\"hidraw*\", ATTRS{idVendor}==\"1a2c\", MODE=\"0666\""
+}

@@ -1,0 +1,22 @@
+{
+  "id": "kreo-griffin",
+  "type": "mouse",
+  "name": "Kreo Griffin",
+  "vendor": "Holtek / E-Signal",
+  "driver": "holtek-a09f-usb",
+  "usb": {
+    "vendorId": "0x04D9",
+    "productIds": ["0xA09F"],
+    "configInterface": 2,
+    "endpointOut": "0x03"
+  },
+  "capabilities": {
+    "dpiPresets": [400, 800, 1200, 1600, 2400, 3200],
+    "rawFpsAccel": true,
+    "physicalButtons": 6,
+    "logicalSlots": 16,
+    "buttonLayers": 2,
+    "shortcutRecorder": true
+  },
+  "udevRule": "SUBSYSTEM==\"usb\", ATTR{idVendor}==\"04d9\", ATTR{idProduct}==\"a09f\", TAG+=\"uaccess\""
+}

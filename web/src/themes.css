@@ -1,0 +1,481 @@
+/* =========================================================================
+   EvoFox Ronin App — Multi-Theme System (Dark Mode + Accent Variants)
+   Overrides tokens.css & brand.css cleanly via [data-theme="..."] on <html>.
+   ========================================================================= */
+
+/* Shared dark-mode foundation for all dark themes */
+:root[data-theme^="dark-"] {
+  color-scheme: dark;
+
+  --bg: #0c0e12;
+  --panel: #14171e;
+  --panel-2: #1c2029;
+  --line: #282e3a;
+  --line-soft: #1f242e;
+  --line-strong: #4b5568;
+
+  /* Flip --ink to crisp light text so all brand.css text/icon references stay legible */
+  --ink: #f1f4f9;
+  --text: #f1f4f9;
+  --muted: #a0abbd;
+  --link: var(--accent-ink);
+  --focus: var(--accent);
+  --edge: #3a4356;
+
+  --well-dark: #07080b;
+  --well-surface: #0e1015;
+  --well-hover: #1b1f28;
+  --well-line: #2b3140;
+  --well-text: #f4f5ef;
+  --well-muted: #9ea6b5;
+
+  --overlay: rgba(3, 4, 7, 0.78);
+  --tooltip-bg: #232834;
+  --tooltip-text: #f4f6fa;
+
+  --inverse-bg: var(--accent);
+  --inverse-text: var(--on-accent);
+
+  --ring-gap: var(--panel);
+  --ring-edge: var(--accent);
+
+  --warning: #f59e0b;
+  --warning-soft: rgba(245, 158, 11, 0.16);
+  --warning-border: rgba(245, 158, 11, 0.45);
+  --warning-ink: #fcd34d;
+
+  --danger: #f04438;
+  --danger-hover: #ff5b50;
+  --danger-soft: rgba(240, 68, 56, 0.18);
+  --danger-border: rgba(240, 68, 56, 0.55);
+  --danger-ink: #ff8a80;
+
+  --info: #a0abbd;
+  --info-soft: var(--panel-2);
+  --info-border: var(--line);
+  --info-ink: var(--text);
+  --neutral-soft: var(--panel-2);
+  --neutral-border: var(--line);
+  --neutral-ink: var(--muted);
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 6px 20px -4px rgba(0, 0, 0, 0.55);
+  --shadow-lg: 0 16px 40px -8px rgba(0, 0, 0, 0.65);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 10px 24px -12px rgba(0, 0, 0, 0.6);
+  --shadow-pop: 0 20px 50px -12px rgba(0, 0, 0, 0.75), 0 2px 10px rgba(0, 0, 0, 0.4);
+  --shadow-glow: 0 8px 24px -10px color-mix(in srgb, var(--accent) 35%, transparent);
+  --shadow-brut: 3px 3px 0 0 rgba(0, 0, 0, 0.65);
+  --shadow-brut-hover: 4px 4px 0 0 color-mix(in srgb, var(--accent) 55%, #000);
+  --shadow-brut-pressed: 1px 1px 0 0 rgba(0, 0, 0, 0.65);
+  --shadow-toast: 0 18px 36px -14px rgba(0, 0, 0, 0.75);
+  --shadow-toast-hover: 0 22px 40px -14px rgba(0, 0, 0, 0.85);
+
+  --lime-tint-1: color-mix(in srgb, var(--accent) 12%, var(--panel));
+  --lime-tint-2: color-mix(in srgb, var(--accent) 22%, var(--panel));
+  --lime-tint-3: color-mix(in srgb, var(--accent) 45%, var(--panel));
+  --hover: var(--lime-tint-1);
+  --accent-soft: color-mix(in srgb, var(--accent) 18%, var(--panel));
+
+  --success: var(--accent);
+  --success-soft: color-mix(in srgb, var(--accent) 16%, var(--panel));
+  --success-border: color-mix(in srgb, var(--accent) 45%, var(--line));
+  --success-ink: var(--accent-ink);
+}
+
+/* 1. Obsidian Dark (Electric Lime accent) */
+:root[data-theme="dark-lime"] {
+  --lime: #d6ff36;
+  --accent: #d6ff36;
+  --on-accent: #080808;
+  --accent-ink: #e2ff66;
+}
+
+/* 2. Cyber Cyan */
+:root[data-theme="dark-cyan"] {
+  --bg: #090d14;
+  --panel: #101622;
+  --panel-2: #172030;
+  --line: #233046;
+  --line-soft: #1a2436;
+  --line-strong: #3c5275;
+  --edge: #2d405e;
+
+  --lime: #38bdf8;
+  --accent: #38bdf8;
+  --on-accent: #04131d;
+  --accent-ink: #7dd3fc;
+}
+
+/* 3. Crimson Ronin */
+:root[data-theme="dark-crimson"] {
+  --bg: #0e0a0c;
+  --panel: #171114;
+  --panel-2: #22191d;
+  --line: #36272e;
+  --line-soft: #291d23;
+  --line-strong: #5c3d4b;
+  --edge: #4c333e;
+
+  --lime: #ff4d6d;
+  --accent: #ff4d6d;
+  --on-accent: #ffffff;
+  --accent-ink: #ff8da1;
+}
+
+/* 4. Amethyst Neon */
+:root[data-theme="dark-violet"] {
+  --bg: #0c0a14;
+  --panel: #151122;
+  --panel-2: #1f1932;
+  --line: #31284d;
+  --line-soft: #251e3b;
+  --line-strong: #544585;
+  --edge: #46396e;
+
+  --lime: #a78bfa;
+  --accent: #a78bfa;
+  --on-accent: #0b0718;
+  --accent-ink: #d4c4ff;
+}
+
+/* =========================================================================
+   Dark-Mode Component Contrast Overrides
+   ========================================================================= */
+
+/* Moody ambient mesh in dark mode */
+:root[data-theme^="dark-"] .mesh::before {
+  background:
+    radial-gradient(38% 42% at 18% 22%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 72%),
+    radial-gradient(34% 38% at 82% 18%, rgba(99, 102, 241, 0.18), transparent 72%),
+    radial-gradient(40% 40% at 78% 82%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 72%),
+    radial-gradient(30% 34% at 22% 86%, rgba(14, 165, 233, 0.14), transparent 72%);
+  filter: blur(48px) saturate(1.15);
+}
+
+:root[data-theme^="dark-"] .mesh::after {
+  opacity: 0.04;
+  mix-blend-mode: screen;
+}
+
+:root[data-theme^="dark-"] .bg-dots {
+  background-image: radial-gradient(circle at 2px 2px, color-mix(in srgb, var(--text) 8%, transparent) 1.5px, transparent 0);
+}
+
+/* Header Guide button & secondary buttons: crisp light text on elevated dark panel */
+:root[data-theme^="dark-"] .header-telemetry-bar .btn-action-secondary,
+:root[data-theme^="dark-"] .btn-action-secondary,
+:root[data-theme^="dark-"] .btn-secondary {
+  background: var(--panel-2);
+  color: var(--text);
+  border-color: var(--line-strong);
+  box-shadow: 2px 2px 0 0 rgba(0, 0, 0, 0.65);
+}
+
+:root[data-theme^="dark-"] .header-telemetry-bar .btn-action-secondary:hover:not(:disabled),
+:root[data-theme^="dark-"] :is(.btn-action-secondary, .btn-secondary):hover:not(:disabled) {
+  background: var(--lime-tint-2);
+  color: var(--text);
+  border-color: var(--accent);
+  box-shadow: 3px 3px 0 0 color-mix(in srgb, var(--accent) 45%, #000);
+}
+
+/* Primary Connect / Action buttons (solid accent fill -> high-contrast --on-accent text) */
+:root[data-theme^="dark-"] .header-telemetry-bar .btn-connect-primary:not(.connected-state),
+:root[data-theme^="dark-"] .btn-action-primary,
+:root[data-theme^="dark-"] .btn-primary,
+:root[data-theme^="dark-"] .btn-connect-hero {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: color-mix(in srgb, var(--accent) 70%, #000) !important;
+  box-shadow: 3px 3px 0 0 rgba(0, 0, 0, 0.7);
+}
+
+/* Disconnect button (connected-state): high-contrast bright coral on tinted dark red */
+:root[data-theme^="dark-"] .header-telemetry-bar .btn-connect-primary.connected-state {
+  background: rgba(240, 68, 56, 0.16);
+  color: #ff948c;
+  border-color: #f04438;
+  box-shadow: 2px 2px 0 0 rgba(240, 68, 56, 0.45);
+}
+
+:root[data-theme^="dark-"] .header-telemetry-bar .btn-connect-primary.connected-state:hover:not(:disabled) {
+  background: rgba(240, 68, 56, 0.3);
+  color: #ffffff;
+  border-color: #ff6b60;
+  box-shadow: 3px 3px 0 0 rgba(240, 68, 56, 0.6);
+}
+
+/* Solid accent pills & active filters -> always use --on-accent text */
+:root[data-theme^="dark-"] .slot-pill.active,
+:root[data-theme^="dark-"] .slot-pill.active > span,
+:root[data-theme^="dark-"] .effect-filter.is-on {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+  box-shadow: 2px 2px 0 0 rgba(0, 0, 0, 0.6);
+}
+
+/* Dark badge/icon containers that used background: var(--ink) in light mode */
+:root[data-theme^="dark-"] .device-card-icon,
+:root[data-theme^="dark-"] .privacy-icon,
+:root[data-theme^="dark-"] .nav-item.active .nav-icon,
+:root[data-theme^="dark-"] .mode-verified-badge,
+:root[data-theme^="dark-"] .troubleshoot-toggle-label > span,
+:root[data-theme^="dark-"] .instruction-step-num,
+:root[data-theme^="dark-"] .guide-page-badge,
+:root[data-theme^="dark-"] .quick-nav-card .quick-nav-icon {
+  background: #08090c !important;
+  color: var(--accent) !important;
+  border: 1px solid var(--edge) !important;
+}
+
+/* Soften harsh borders & brutal shadows that referenced var(--ink) */
+:root[data-theme^="dark-"] .device-cluster,
+:root[data-theme^="dark-"] .privacy-note,
+:root[data-theme^="dark-"] .guide-page-header,
+:root[data-theme^="dark-"] .brand-mark {
+  border-color: var(--line-strong);
+  box-shadow: 2px 2px 0 0 rgba(0, 0, 0, 0.65);
+}
+
+:root[data-theme^="dark-"] .device-card[data-state="on"],
+:root[data-theme^="dark-"] .nav-item.active {
+  background: var(--lime-tint-2);
+  border-color: var(--accent);
+  color: var(--text);
+  box-shadow: 3px 3px 0 0 rgba(0, 0, 0, 0.65);
+}
+
+:root[data-theme^="dark-"] .device-card[data-state="on"] .device-card-status,
+:root[data-theme^="dark-"] .device-card[data-state="on"] .meter-text {
+  color: var(--accent-ink);
+}
+
+:root[data-theme^="dark-"] .device-card[data-state="on"] .meter-track {
+  background: var(--well-dark);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+:root[data-theme^="dark-"] .device-card[data-state="on"] .meter-fill {
+  background: var(--accent);
+}
+
+:root[data-theme^="dark-"] .nav-item.active {
+  color: var(--text);
+}
+
+:root[data-theme^="dark-"] .device-pill.connected {
+  background: var(--lime-tint-1);
+  color: var(--text);
+}
+
+:root[data-theme^="dark-"] .level-value {
+  background: var(--lime-tint-2);
+  color: var(--accent-ink);
+  border-color: color-mix(in srgb, var(--accent) 50%, var(--line));
+}
+
+:root[data-theme^="dark-"] .header-eyebrow {
+  color: var(--accent-ink);
+}
+
+:root[data-theme^="dark-"] .header-eyebrow::before {
+  background: var(--accent);
+}
+
+/* =========================================================================
+   Theme Switcher Control (Sidebar Footer)
+   ========================================================================= */
+.theme-switcher {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  border-radius: var(--r-md);
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+}
+
+.theme-switcher-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps);
+  color: var(--muted);
+}
+
+.theme-switcher-name {
+  color: var(--text);
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: var(--fs-xs);
+}
+
+.theme-swatches {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+.theme-swatch {
+  position: relative;
+  height: 28px;
+  border-radius: 8px;
+  border: 2px solid var(--line);
+  cursor: pointer;
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease);
+}
+
+.theme-swatch:hover {
+  transform: translateY(-1px);
+  border-color: var(--text);
+}
+
+.theme-swatch[aria-pressed="true"] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--accent);
+}
+
+.theme-swatch-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25);
+}
+
+/* =========================================================================
+   Automated Backups & App Auto-Switch Lists
+   ========================================================================= */
+.extra-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.extra-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: var(--r-sm);
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+}
+
+.extra-row.is-matched {
+  border-color: var(--accent);
+  background: var(--lime-tint-1);
+}
+
+.extra-row-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.extra-row-info strong {
+  font-size: var(--fs-xs);
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.extra-row-info span {
+  font-size: var(--fs-2xs);
+  color: var(--muted);
+}
+
+.extra-row-btn {
+  height: 30px;
+  padding: 0 12px;
+  font-size: var(--fs-xs);
+  flex: none;
+}
+
+.extra-empty {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  background: var(--panel-2);
+  border: 1px dashed var(--line);
+}
+
+/* Quick Zone Painters */
+.zone-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.zone-chip {
+  height: 30px;
+  padding: 0 10px;
+  font-size: var(--fs-xs);
+  border-radius: 8px;
+}
+
+/* Smart Automation & Live Reactive Sync */
+.smart-toggle-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.smart-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  cursor: pointer;
+}
+
+.smart-toggle-row span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.smart-toggle-row strong {
+  font-size: var(--fs-sm);
+  color: var(--text);
+}
+
+.smart-toggle-row small {
+  font-size: var(--fs-2xs);
+  color: var(--muted);
+}
+
+.smart-toggle-row input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  accent-color: var(--accent);
+}
+
+.ambient-preview-bar {
+  height: 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  transition: background 120ms linear;
+}

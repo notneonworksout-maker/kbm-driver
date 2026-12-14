@@ -1,0 +1,21 @@
+{
+  "name": "KBM Driver",
+  "short_name": "KBM Driver",
+  "description": "Local Rust Keyboard & Mouse Driver for EvoFox Ronin 75% and Kreo Griffin Mouse.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0c0e12",
+  "theme_color": "#0c0e12",
+  "icons": [
+    {
+      "src": "./assets/kbm-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./assets/kbm-icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
