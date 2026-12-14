@@ -711,6 +711,23 @@ fn handle_api(
             );
             send_http_response(stream, "200 OK", "application/json; charset=utf-8", resp.as_bytes());
         }
+        ("POST", "/api/keyboard/reset-usb") => {
+            match state.hid.reset_usb_dongle() {
+                Ok(path) => {
+                    let snap = state.hid.query_live_status(true);
+                    let resp = format!(
+                        "{{\"ok\":true,\"usbPath\":\"{}\",\"device\":{}}}",
+                        json_escape(&path),
+                        snap.to_json()
+                    );
+                    send_http_response(stream, "200 OK", "application/json; charset=utf-8", resp.as_bytes());
+                }
+                Err(e) => {
+                    let resp = format!("{{\"ok\":false,\"error\":\"{}\"}}", json_escape(&e));
+                    send_http_response(stream, "500 Internal Server Error", "application/json; charset=utf-8", resp.as_bytes());
+                }
+            }
+        }
         ("GET", "/api/logs") => {
             let tail = state.logger.read_tail(64 * 1024);
             send_http_response(stream, "200 OK", "text/plain; charset=utf-8", tail.as_bytes());

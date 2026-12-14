@@ -102,7 +102,7 @@
         </button>
         <span class="nav-section">Kreo Griffin (Mouse)</span>
         <button class="nav-item" data-tab="tab-mouse">
-          <span class="nav-icon"><i data-icon="chip"></i></span>
+          <span class="nav-icon"><i data-icon="mouse"></i></span>
           <span class="nav-label">Kreo Griffin Mouse</span>
         </button>
         <span class="nav-section">GameSir (Controller)</span>
@@ -1402,11 +1402,24 @@
                 <span class="card-subtitle" id="ctrlStatusText">Checking…</span>
               </div>
               <div class="smart-toggle-list">
-                <div class="smart-toggle-row">
-                  <span><strong>Rumble Test</strong><small id="ctrlRumbleVal">Strength 75%</small></span>
-                  <div style="display: flex; gap: 8px; align-items: center;">
-                    <input type="range" id="ctrlRumbleStrength" min="20" max="100" value="75" style="width: 90px; accent-color: var(--accent);">
-                    <button type="button" class="btn-action-primary extra-row-btn" id="btnCtrlRumble">Pulse</button>
+                <div class="smart-toggle-row" style="flex-direction: column; align-items: stretch; gap: 8px;">
+                  <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span><strong>Rumble Balance Test</strong><small id="ctrlRumbleVal">Left 75% (Heavy) · Right 75% (High-Freq)</small></span>
+                  </div>
+                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <label style="font-size: 11px; color: var(--muted); display: flex; flex-direction: column; gap: 4px;">
+                      <span>Left Motor <strong id="ctrlRumbleLVal">75%</strong></span>
+                      <input type="range" id="ctrlRumbleL" min="0" max="100" value="75" style="accent-color: var(--accent);">
+                    </label>
+                    <label style="font-size: 11px; color: var(--muted); display: flex; flex-direction: column; gap: 4px;">
+                      <span>Right Motor <strong id="ctrlRumbleRVal">75%</strong></span>
+                      <input type="range" id="ctrlRumbleR" min="0" max="100" value="75" style="accent-color: var(--accent);">
+                    </label>
+                  </div>
+                  <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <button type="button" class="btn-action-secondary extra-row-btn" id="btnCtrlRumbleL">Test Left</button>
+                    <button type="button" class="btn-action-secondary extra-row-btn" id="btnCtrlRumbleR">Test Right</button>
+                    <button type="button" class="btn-action-primary extra-row-btn" id="btnCtrlRumble">Test Both</button>
                   </div>
                 </div>
                 <label class="smart-toggle-row">

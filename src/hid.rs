@@ -26,9 +26,11 @@ const POLLIN: i16 = 0x0001;
 const POLLERR: i16 = 0x0008;
 const POLLHUP: i16 = 0x0010;
 const POLLNVAL: i16 = 0x0020;
+const USBDEVFS_RESET: u64 = 0x5514;
 
 extern "C" {
     fn poll(fds: *mut PollFd, nfds: usize, timeout: i32) -> i32;
+    fn ioctl(fd: i32, request: u64, ...) -> i32;
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -269,6 +271,7 @@ pub struct HidManager {
     open_dev: Mutex<Option<OpenHid>>,
     last_status: Arc<Mutex<StatusSnapshot>>,
     last_status_ms: Arc<AtomicU64>,
+    last_usb_reset_ms: AtomicU64,
 }
 
 #[derive(Clone, Debug)]
@@ -359,7 +362,35 @@ impl HidManager {
             open_dev: Mutex::new(None),
             last_status: Arc::new(Mutex::new(StatusSnapshot::default())),
             last_status_ms: Arc::new(AtomicU64::new(0)),
+            last_usb_reset_ms: AtomicU64::new(0),
         }
+    }
+
+    /// Resets the EvoFox Ronin USB 2.4GHz receiver via `USBDEVFS_RESET` to recover
+    /// from post-suspend Linux xHCI `-EOVERFLOW` (`input irq status -75`) endpoint wedge.
+    pub fn reset_usb_dongle(&self) -> Result<String, String> {
+        let usb_path = find_evofox_usb_devnode()
+            .ok_or_else(|| "EvoFox Ronin USB device (1A2C:8FF0/A157) not found in /sys/bus/usb".to_string())?;
+
+        self.close();
+        let file = OpenOptions::new()
+            .write(true)
+            .open(&usb_path)
+            .map_err(|e| format!("Cannot open {} for USB reset ({}). Unplug & replug the 2.4GHz dongle or add USB udev rule for 1a2c.", usb_path, e))?;
+
+        let rc = unsafe { ioctl(file.as_raw_fd(), USBDEVFS_RESET, 0) };
+        drop(file);
+        if rc < 0 {
+            let err = std::io::Error::last_os_error();
+            let msg = format!("USBDEVFS_RESET failed on {}: {}", usb_path, err);
+            self.logger.warn(&msg);
+            return Err(msg);
+        }
+
+        self.last_usb_reset_ms.store(epoch_ms(), Ordering::Relaxed);
+        self.logger.log("HID", &format!("Performed USBDEVFS_RESET on {} (recovering vendor endpoint)", usb_path));
+        thread::sleep(std::time::Duration::from_millis(700));
+        Ok(usb_path)
     }
 
     pub fn list_devices(&self) -> Vec<HidDeviceInfo> {
@@ -509,6 +540,13 @@ impl HidManager {
             stop,
             reader: Some(reader),
         });
+        {
+            let mut st = self.last_status.lock().unwrap();
+            st.connected = true;
+            st.mode = info.mode.clone();
+            st.product_name = info.product_name.clone();
+            st.device_path = info.path.clone();
+        }
 
         Ok(info)
     }
@@ -645,17 +683,25 @@ impl HidManager {
             }
         }
 
-        // If already open by WebSocket client, send a status query and read updated cache
+        // If already open by WebSocket client, send a status query and wait up to 350ms for fresh reply
         if let Some(cur_id) = self.current_device_id() {
+            let before_ms = self.last_status_ms.load(Ordering::Relaxed);
             let mut pkt = [0u8; 64];
             pkt[0] = 0xAA;
             pkt[1] = 0x55;
             pkt[2] = 0xCC;
             pkt[3] = 0x33;
             pkt[4] = 0x0E;
-            let _ = self.send_report(&cur_id, 0, &pkt);
-            thread::sleep(std::time::Duration::from_millis(120));
-            return self.last_status.lock().unwrap().clone();
+            let _ = self.send_report_inner(&cur_id, 0, &pkt, false);
+            for _ in 0..14 {
+                thread::sleep(std::time::Duration::from_millis(25));
+                if self.last_status_ms.load(Ordering::Relaxed) != before_ms {
+                    break;
+                }
+            }
+            let mut snap = self.last_status.lock().unwrap().clone();
+            snap.connected = true;
+            return snap;
         }
 
         // Headless poll: briefly open the first Ronin hidraw device, query 0x0E, read reply
@@ -702,6 +748,50 @@ impl HidManager {
                     *self.last_status.lock().unwrap() = snap.clone();
                     self.last_status_ms.store(epoch_ms(), Ordering::Relaxed);
                     return snap;
+                }
+            }
+        }
+        drop(file);
+
+        // Auto-recover from post-suspend USB endpoint `-EOVERFLOW` (-75) wedge on 2.4GHz dongle
+        let now = epoch_ms();
+        let last_rst = self.last_usb_reset_ms.load(Ordering::Relaxed);
+        if info.product_id == PID_24G && (last_rst == 0 || now.saturating_sub(last_rst) > 60_000) {
+            self.last_usb_reset_ms.store(now, Ordering::Relaxed);
+            if self.reset_usb_dongle().is_ok() {
+                if let Some(retry_info) = scan_devices(&self.logger).into_iter().next() {
+                    if let Ok(mut f2) = OpenOptions::new().read(true).write(true).open(&retry_info.path) {
+                        let mut p2 = [0u8; 65];
+                        p2[0] = retry_info.report_id;
+                        p2[1] = 0xAA;
+                        p2[2] = 0x55;
+                        p2[3] = 0xCC;
+                        p2[4] = 0x33;
+                        p2[5] = 0x0E;
+                        if f2.write_all(&p2).is_ok() {
+                            let mut pfd2 = PollFd {
+                                fd: f2.as_raw_fd(),
+                                events: POLLIN,
+                                revents: 0,
+                            };
+                            let rc2 = unsafe { poll(&mut pfd2 as *mut PollFd, 1, 1200) };
+                            if rc2 > 0 && (pfd2.revents & POLLIN) != 0 {
+                                let mut buf = [0u8; 128];
+                                if let Ok(n) = f2.read(&mut buf) {
+                                    let payload = if retry_info.report_id != 0 && n > 1 {
+                                        &buf[1..n]
+                                    } else {
+                                        &buf[..n]
+                                    };
+                                    if let Some(snap) = parse_status_reply(payload, &retry_info) {
+                                        *self.last_status.lock().unwrap() = snap.clone();
+                                        self.last_status_ms.store(epoch_ms(), Ordering::Relaxed);
+                                        return snap;
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -752,6 +842,24 @@ fn read_bluetooth_hid_battery() -> Option<StatusSnapshot> {
             product_name: model,
             device_path: dir.display().to_string(),
         });
+    }
+    None
+}
+
+fn find_evofox_usb_devnode() -> Option<String> {
+    let entries = fs::read_dir("/sys/bus/usb/devices").ok()?;
+    for entry in entries.flatten() {
+        let dir = entry.path();
+        let vid = fs::read_to_string(dir.join("idVendor")).ok()?;
+        if vid.trim().eq_ignore_ascii_case("1a2c") {
+            let pid = fs::read_to_string(dir.join("idProduct")).unwrap_or_default();
+            let pid_t = pid.trim();
+            if pid_t.eq_ignore_ascii_case("8ff0") || pid_t.eq_ignore_ascii_case("a157") {
+                let bus: u32 = fs::read_to_string(dir.join("busnum")).ok()?.trim().parse().ok()?;
+                let dev: u32 = fs::read_to_string(dir.join("devnum")).ok()?.trim().parse().ok()?;
+                return Some(format!("/dev/bus/usb/{:03}/{:03}", bus, dev));
+            }
+        }
     }
     None
 }

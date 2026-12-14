@@ -301,21 +301,36 @@
       if (feedback) feedback.textContent = res.ok ? 'Static 4-zone RGB saved!' : `Error: ${res.error || 'failed'}`;
     });
 
-    const rumSlider = document.getElementById('ctrlRumbleStrength');
+    // Independent Left & Right Rumble Motor Balance Test
+    const rumL = document.getElementById('ctrlRumbleL');
+    const rumR = document.getElementById('ctrlRumbleR');
+    const rumLVal = document.getElementById('ctrlRumbleLVal');
+    const rumRVal = document.getElementById('ctrlRumbleRVal');
     const rumLbl = document.getElementById('ctrlRumbleVal');
-    rumSlider?.addEventListener('input', () => {
-      if (rumLbl) rumLbl.textContent = `Strength ${rumSlider.value}%`;
-    });
-    document.getElementById('btnCtrlRumble')?.addEventListener('click', async () => {
-      const pct = parseInt(rumSlider?.value || '75', 10);
-      const val = Math.round((pct / 100) * 255);
+    const syncRumLabels = () => {
+      const l = parseInt(rumL?.value || '75', 10);
+      const r = parseInt(rumR?.value || '75', 10);
+      if (rumLVal) rumLVal.textContent = `${l}%`;
+      if (rumRVal) rumRVal.textContent = `${r}%`;
+      if (rumLbl) rumLbl.textContent = `Left ${l}% (Heavy) · Right ${r}% (High-Freq)`;
+    };
+    rumL?.addEventListener('input', syncRumLabels);
+    rumR?.addEventListener('input', syncRumLabels);
+
+    async function pulseRumble(leftPct, rightPct, label) {
+      const left = Math.round((leftPct / 100) * 255);
+      const right = Math.round((rightPct / 100) * 255);
       const res = await fetch('/api/controller/rumble', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ left: val, right: val }),
+        body: JSON.stringify({ left, right }),
       }).then((r) => r.json()).catch(() => ({ ok: false }));
-      if (feedback) feedback.textContent = res.ok ? 'Rumble pulse sent!' : `Error: ${res.error || 'failed'}`;
-    });
+      if (feedback) feedback.textContent = res.ok ? `${label} pulse sent (L=${leftPct}% R=${rightPct}%)` : `Error: ${res.error || 'failed'}`;
+    }
+
+    document.getElementById('btnCtrlRumbleL')?.addEventListener('click', () => pulseRumble(parseInt(rumL?.value || '75', 10), 0, 'Left motor'));
+    document.getElementById('btnCtrlRumbleR')?.addEventListener('click', () => pulseRumble(0, parseInt(rumR?.value || '75', 10), 'Right motor'));
+    document.getElementById('btnCtrlRumble')?.addEventListener('click', () => pulseRumble(parseInt(rumL?.value || '75', 10), parseInt(rumR?.value || '75', 10), 'Both motors'));
 
     document.getElementById('ctrlAudioReactive')?.addEventListener('change', async (ev) => {
       await fetch('/api/controller/power', {
