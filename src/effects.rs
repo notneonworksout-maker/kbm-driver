@@ -50,7 +50,7 @@ impl EffectsEngine {
         self.logger.log(
             "EFFECTS",
             &format!(
-                "Chroma Studio effect={:?} speed={}",
+                "Chroma FX Studio effect={:?} speed={}",
                 snap.active, snap.speed
             ),
         );
@@ -62,7 +62,7 @@ impl EffectsEngine {
         if guard.active.is_some() {
             guard.active = None;
             self.logger
-                .log("EFFECTS", "Stopped Chroma Studio effect (switched to hardware mode)");
+                .log("EFFECTS", "Stopped Chroma FX Studio effect (switched to hardware mode)");
         }
     }
 
@@ -88,19 +88,19 @@ pub fn spawn_effects_worker(
 ) {
     thread::spawn(move || {
         let mut was_running = false;
-        let mut tick: u64 = 0;
+        let mut phase: f32 = 0.0;
         let mut drops = [0.0f32; 16];
         let mut drop_speeds = [0.0f32; 16];
-        let mut fire_noise = [0.5f32; 108];
         let mut smooth_buf = [0.0f32; 324];
         let mut glitch_col: usize = 99;
         let mut glitch_ttl: u8 = 0;
         let mut rng: u32 = 0x5A17_C301;
+        let mut tick: u64 = 0;
 
         for c in 0..16 {
             rng = xorshift(rng);
             drops[c] = ((rng % 60) as f32) / 10.0;
-            drop_speeds[c] = 0.14 + ((rng >> 8) % 20) as f32 / 100.0;
+            drop_speeds[c] = 0.14 + ((rng >> 8) % 18) as f32 / 100.0;
         }
 
         while !shutdown.load(Ordering::Relaxed) {
@@ -111,27 +111,42 @@ pub fn spawn_effects_worker(
                     smooth_buf.fill(0.0);
                     restore_saved_backlight_pub(&hid, &storage, &logger);
                 }
-                thread::sleep(Duration::from_millis(200));
+                thread::sleep(Duration::from_millis(180));
                 continue;
             };
 
             if !was_running {
                 was_running = true;
                 smooth_buf.fill(0.0);
-                // Put keyboard into custom per-key RGB mode (23) once
+                phase = 0.0;
+                // Enter custom per-key RGB mode (23) + init channel ONCE (never spam 0x0B per frame!)
                 let _ = send_backlight_packet_pub(&hid, 23, 5, 3, 0, 7);
+                thread::sleep(Duration::from_millis(35));
+                let mut init_pkt = [0u8; 64];
+                init_pkt[0..5].copy_from_slice(&[0xAA, 0x55, 0xCC, 0x33, 0x0B]);
+                let _ = hid.send_oneshot_report_quiet(&init_pkt);
+                thread::sleep(Duration::from_millis(15));
             }
 
-            // Calibrated smooth speed curve: Level 1 = calm ambient, Level 3 = relaxed, Level 5 = lively
-            let speed_mul = 0.30 + (st.speed as f32) * 0.22;
-            let t = (tick as f32) * 0.045 * speed_mul;
+            // Wide, unmistakable speed curve (Level 1 = ultra-slow chill, Level 5 = fast & energetic)
+            let speed_mul: f32 = match st.speed {
+                1 => 0.18,
+                2 => 0.42,
+                3 => 0.85,
+                4 => 1.65,
+                _ => 3.00,
+            };
+
+            // Advance continuous phase smoothly (no jumps when changing speed!)
+            phase += 0.065 * speed_mul;
+            let t = phase;
             let mut target = [0u8; 324];
 
-            // Temporal blend factor (smaller = smoother / silkier transitions)
+            // Color interpolation factor: silky smooth transitions between colors
             let alpha: f32 = match mode.as_str() {
-                "fire" | "starlight" | "plasma" | "aurora" => 0.18,
-                "blackwall" => 0.28,
-                "matrix_rain" => 0.45,
+                "fire" | "starlight" | "plasma" | "aurora" => 0.22,
+                "blackwall" => 0.30,
+                "matrix_rain" => 0.50,
                 _ => 1.0,
             };
 
@@ -142,89 +157,88 @@ pub fn spawn_effects_worker(
                         if drops[c] > 8.5 {
                             rng = xorshift(rng);
                             drops[c] = -((rng % 30) as f32) / 10.0;
-                            drop_speeds[c] = 0.16 + ((rng >> 8) % 22) as f32 / 100.0;
+                            drop_speeds[c] = 0.15 + ((rng >> 8) % 20) as f32 / 100.0;
                         }
                     }
                     for &(row, col, idx) in RONIN_KEYS {
                         let c = (col as usize).min(15);
                         let dist = drops[c] - (row as f32);
                         let (r, g, b) = if dist >= 0.0 && dist < 1.0 {
-                            (185, 255, 205)
+                            (185, 255, 200)
                         } else if dist >= 1.0 && dist < 4.5 {
                             let fade = (1.0 - (dist - 1.0) / 3.5).max(0.0);
-                            (0, (fade * 245.0) as u8, (fade * 45.0) as u8)
+                            (0, (fade * 245.0) as u8, (fade * 40.0) as u8)
                         } else {
-                            (0, 10, 3)
+                            (0, 14, 4)
                         };
                         put_rgb(&mut target, idx, r, g, b);
                     }
                 }
                 "fire" => {
-                    // Gently drift ember noise so fire breathes smoothly instead of strobing
-                    for i in 0..fire_noise.len() {
-                        if (tick + i as u64) % 4 == 0 {
-                            rng = xorshift(rng);
-                            let sample = ((rng & 0xFF) as f32) / 255.0;
-                            fire_noise[i] = fire_noise[i] * 0.80 + sample * 0.20;
-                        }
-                    }
+                    // Smooth rolling lava/ember gradient (deep crimson -> burnt orange -> warm gold, ZERO random strobe)
                     for &(row, col, idx) in RONIN_KEYS {
-                        let n = fire_noise[idx % fire_noise.len()];
-                        let swell = ((col as f32 * 0.45 + t * 1.1).sin() * 0.5 + 0.5) * 0.22;
-                        let from_top = (row as f32) / 5.0; // 0.0 top, 1.0 bottom
-                        let heat = (from_top * 0.78 + n * 0.28 + swell - 0.08).clamp(0.0, 1.0);
-                        let (r, g, b) = if heat > 0.80 {
-                            (255, (150.0 + (heat - 0.80) * 450.0).min(245.0) as u8, 25)
-                        } else if heat > 0.40 {
-                            (255, ((heat - 0.40) / 0.40 * 145.0) as u8, 0)
-                        } else {
-                            ((60.0 + (heat / 0.40) * 195.0) as u8, 0, 0)
-                        };
+                        let x = col as f32 * 0.42;
+                        let y = (row as f32) / 5.0; // 0.0 top -> 1.0 bottom
+                        let w1 = (x + t * 1.1).sin() * 0.5 + 0.5;
+                        let w2 = (x * 1.7 - t * 0.75 + y * 2.1).cos() * 0.5 + 0.5;
+                        let heat = (y * 0.65 + (w1 * 0.6 + w2 * 0.4) * 0.42).clamp(0.0, 1.0);
+                        let (r, g, b) = lerp_rgb3(
+                            (120, 8, 0),    // deep ember red (always softly lit, never flashes black)
+                            (255, 75, 0),   // vivid flame orange
+                            (255, 200, 30), // warm gold core
+                            heat,
+                        );
                         put_rgb(&mut target, idx, r, g, b);
                     }
                 }
                 "starlight" => {
+                    // Serene midnight blue/violet gradient with slow-breathing star highlights
                     for &(row, col, idx) in RONIN_KEYS {
-                        let phase = (idx as f32) * 1.91 + (row as f32) * 1.13;
-                        let twinkle = ((t * 0.65 + phase).sin() * 0.5 + 0.5).powf(5.0);
-                        let hue_sel = (idx + col as usize) % 3;
-                        let (sr, sg, sb) = match hue_sel {
-                            0 => (110.0, 215.0, 255.0),
-                            1 => (190.0, 130.0, 255.0),
-                            _ => (255.0, 250.0, 240.0),
+                        let p = (idx as f32) * 1.73 + (row as f32) * 0.91;
+                        let glow = ((t * 0.7 + p).sin() * 0.5 + 0.5).powf(3.2);
+                        let base = (16, 18, 55); // soft midnight indigo base (never flashes off)
+                        let star = match (idx + col as usize) % 3 {
+                            0 => (110, 225, 255),
+                            1 => (205, 140, 255),
+                            _ => (255, 248, 235),
                         };
-                        let r = (8.0 + sr * twinkle).min(255.0) as u8;
-                        let g = (10.0 + sg * twinkle).min(255.0) as u8;
-                        let b = (28.0 + sb * twinkle).min(255.0) as u8;
+                        let (r, g, b) = lerp_rgb2(base, star, glow);
                         put_rgb(&mut target, idx, r, g, b);
                     }
                 }
                 "plasma" => {
-                    // Clean Cyberpunk dual-tone gradient: Electric Cyan (#00E5FF) <-> Neon Magenta (#FF1E8E)
+                    // Silky Cyberpunk gradient: Electric Cyan -> Deep Violet -> Neon Magenta
                     for &(row, col, idx) in RONIN_KEYS {
-                        let x = col as f32 * 0.28;
-                        let y = row as f32 * 0.42;
-                        let wave = ((x - t) + (y * 0.7 + t * 0.6).sin() * 0.8).sin() * 0.5 + 0.5;
-                        let r = (255.0 * wave).clamp(0.0, 255.0) as u8;
-                        let g = (225.0 * (1.0 - wave) + 25.0 * wave).clamp(0.0, 255.0) as u8;
-                        let b = (255.0 * (1.0 - wave * 0.42)).clamp(0.0, 255.0) as u8;
+                        let x = col as f32 * 0.25;
+                        let y = row as f32 * 0.35;
+                        let wave = ((x - t) + (y + t * 0.5).sin() * 0.85).sin() * 0.5 + 0.5;
+                        let (r, g, b) = lerp_rgb3(
+                            (0, 220, 255),  // electric cyan
+                            (130, 40, 255), // neon violet
+                            (255, 20, 140), // hot magenta
+                            wave,
+                        );
                         put_rgb(&mut target, idx, r, g, b);
                     }
                 }
                 "aurora" => {
+                    // Smooth northern lights: Deep Teal -> Emerald -> Soft Violet
                     for &(row, col, idx) in RONIN_KEYS {
-                        let wave = ((col as f32 * 0.24 - t * 0.7) + (row as f32 * 0.35).sin() * 0.7).sin() * 0.5 + 0.5;
-                        let r = (25.0 + 125.0 * (1.0 - wave)).clamp(0.0, 255.0) as u8;
-                        let g = (45.0 + 205.0 * wave).clamp(0.0, 255.0) as u8;
-                        let b = (135.0 + 110.0 * (0.5 + 0.5 * (t * 0.5 + col as f32 * 0.18).cos())).clamp(0.0, 255.0) as u8;
+                        let wave = ((col as f32 * 0.22 - t * 0.8) + (row as f32 * 0.35).sin() * 0.7).sin() * 0.5 + 0.5;
+                        let (r, g, b) = lerp_rgb3(
+                            (15, 160, 190), // arctic teal
+                            (20, 245, 130), // emerald aurora
+                            (135, 65, 255), // violet curtain
+                            wave,
+                        );
                         put_rgb(&mut target, idx, r, g, b);
                     }
                 }
                 "blackwall" => {
-                    // Cyberpunk 2077 Blackwall: dark void with slow creeping crimson barrier + rare scarlet data-breach vein
+                    // Cyberpunk 2077 Blackwall: STRICTLY pure crimson/red & dark void (ZERO blue, ZERO green!)
                     if glitch_ttl == 0 {
                         rng = xorshift(rng);
-                        if (rng % 26) == 0 {
+                        if (rng % 18) == 0 {
                             glitch_col = ((rng >> 8) % 14) as usize;
                             glitch_ttl = 3;
                         }
@@ -233,28 +247,27 @@ pub fn spawn_effects_worker(
                     }
 
                     for &(row, col, idx) in RONIN_KEYS {
-                        let barrier = ((col as f32 * 0.35 - t * 0.85) + (row as f32 * 0.55).cos() * 0.6).sin() * 0.5 + 0.5;
-                        let pulse = barrier.powf(2.6);
+                        let barrier = ((col as f32 * 0.30 - t * 0.9) + (row as f32 * 0.50).cos() * 0.55).sin() * 0.5 + 0.5;
+                        let pulse = barrier.powf(2.0);
                         let is_vein = glitch_ttl > 0 && (col as usize) == glitch_col;
-                        let (r, g, b) = if is_vein {
-                            (255, 20, 35) // sharp crimson breach streak
+                        let red = if is_vein {
+                            255u8
                         } else {
-                            let red = (18.0 + pulse * 215.0).clamp(0.0, 240.0) as u8;
-                            let blue = (pulse * 18.0) as u8;
-                            (red, 0, blue)
+                            (28.0 + pulse * 215.0).clamp(0.0, 245.0) as u8
                         };
-                        put_rgb(&mut target, idx, r, g, b);
+                        // Strictly (red, 0, 0) so ZERO blue can ever appear on WASD or any key
+                        put_rgb(&mut target, idx, red, 0, 0);
                     }
                 }
                 "strobe" => {
-                    let period = (10u64.saturating_sub(st.speed as u64)).max(2);
-                    let phase = ((tick / period) % 4) as u8;
+                    let period = (12u64.saturating_sub(st.speed as u64 * 2)).max(2);
+                    let ph = ((tick / period) % 2) as u8;
                     for &(_, col, idx) in RONIN_KEYS {
                         let left = col < 7;
-                        let (r, g, b) = match (left, phase) {
-                            (true, 0) | (true, 2) => (255, 15, 25),
-                            (false, 1) | (false, 3) => (20, 120, 255),
-                            _ => (8, 8, 16),
+                        let (r, g, b) = if (left && ph == 0) || (!left && ph == 1) {
+                            (255, 15, 20)
+                        } else {
+                            (15, 110, 255)
                         };
                         put_rgb(&mut target, idx, r, g, b);
                     }
@@ -269,23 +282,40 @@ pub fn spawn_effects_worker(
                 out_buf[i] = smooth_buf[i].round().clamp(0.0, 255.0) as u8;
             }
 
-            // Stream single-pass per-key RGB frame quietly (no per-frame log spam)
-            let mut init_pkt = [0u8; 64];
-            init_pkt[0..5].copy_from_slice(&[0xAA, 0x55, 0xCC, 0x33, 0x0B]);
-            if hid.send_oneshot_report_quiet(&init_pkt).is_ok() {
-                for chunk in 0..6 {
-                    let mut pkt = [0u8; 64];
-                    pkt[0..5].copy_from_slice(&[0xAA, 0x55, 0xCC, 0x33, 0xF6 + chunk as u8]);
-                    let off = chunk * 54;
-                    pkt[5..5 + 54].copy_from_slice(&out_buf[off..off + 54]);
-                    let _ = hid.send_oneshot_report_quiet(&pkt);
+            // Stream the 6 RGB chunks (0xF6..0xFB) with 6ms pacing so 2.4GHz RF never drops or scrambles channels
+            for chunk in 0..6 {
+                let mut pkt = [0u8; 64];
+                pkt[0..5].copy_from_slice(&[0xAA, 0x55, 0xCC, 0x33, 0xF6 + chunk as u8]);
+                let off = chunk * 54;
+                pkt[5..5 + 54].copy_from_slice(&out_buf[off..off + 54]);
+                if hid.send_oneshot_report_quiet(&pkt).is_err() {
+                    break;
                 }
+                thread::sleep(Duration::from_millis(6));
             }
 
             tick = tick.wrapping_add(1);
-            thread::sleep(Duration::from_millis(70));
+            thread::sleep(Duration::from_millis(45));
         }
     });
+}
+
+fn lerp_rgb2(a: (u8, u8, u8), b: (u8, u8, u8), t: f32) -> (u8, u8, u8) {
+    let t = t.clamp(0.0, 1.0);
+    (
+        (a.0 as f32 + (b.0 as f32 - a.0 as f32) * t).round() as u8,
+        (a.1 as f32 + (b.1 as f32 - a.1 as f32) * t).round() as u8,
+        (a.2 as f32 + (b.2 as f32 - a.2 as f32) * t).round() as u8,
+    )
+}
+
+fn lerp_rgb3(a: (u8, u8, u8), b: (u8, u8, u8), c: (u8, u8, u8), t: f32) -> (u8, u8, u8) {
+    let t = t.clamp(0.0, 1.0);
+    if t < 0.5 {
+        lerp_rgb2(a, b, t * 2.0)
+    } else {
+        lerp_rgb2(b, c, (t - 0.5) * 2.0)
+    }
 }
 
 fn put_rgb(buf: &mut [u8; 324], idx: usize, r: u8, g: u8, b: u8) {

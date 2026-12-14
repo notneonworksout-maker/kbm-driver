@@ -534,9 +534,17 @@
       applyChromaEffect(btn.dataset.effect, chromaSpeed);
     });
 
+    document.getElementById('chromaSpeedSlider')?.addEventListener('input', (ev) => {
+      chromaSpeed = parseInt(ev.target.value, 10) || 3;
+      const spdLbl = document.getElementById('chromaSpeedLabel');
+      if (spdLbl) spdLbl.textContent = `Level ${chromaSpeed}`;
+    });
+
     document.getElementById('chromaSpeedSlider')?.addEventListener('change', (ev) => {
       chromaSpeed = parseInt(ev.target.value, 10) || 3;
-      applyChromaEffect(activeChromaEffect || 'off', chromaSpeed);
+      if (activeChromaEffect) {
+        applyChromaEffect(activeChromaEffect, chromaSpeed);
+      }
     });
 
     setTimeout(loadChromaState, 700);
